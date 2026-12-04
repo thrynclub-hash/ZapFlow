@@ -30,6 +30,7 @@ const AiAgentStudio = lazy(() => import('./pages/AiAgentStudio'))
 const Reports = lazy(() => import('./pages/Reports'))
 const Creatives = lazy(() => import('./pages/Creatives'))
 const Settings = lazy(() => import('./pages/Settings'))
+const Onboarding = lazy(() => import('./pages/Onboarding'))
 const Stock = lazy(() => import('./pages/Stock'))
 const Pipeline = lazy(() => import('./pages/Pipeline'))
 const Opportunities = lazy(() => import('./pages/Opportunities'))
@@ -95,6 +96,9 @@ export default function App() {
         <Route path="/login" element={isAuthenticated && !isAdmin ? <Navigate to={isReseller ? '/reseller' : '/dashboard'} /> : <Login />} />
         <Route path="/admin/login" element={isAdmin ? <Navigate to="/admin" /> : <AdminLogin />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+
+        {/* Onboarding interativo (multi-vertical) */}
+        <Route path="/onboarding" element={<PrivateRoute><Onboarding /></PrivateRoute>} />
 
         {/* App cliente */}
         <Route path="/" element={<PrivateRoute><Layout /></PrivateRoute>}>

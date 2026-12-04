@@ -26,7 +26,9 @@ export default {
         muted: '#5F6A65',
         surface: '#EEF4F0',       // --bg-subtle do vocero (verde-menta claro)
         ink: '#141A17',           // --text do vocero
-        white: '#141A17',
+        white: '#141A17',         // legado: mantido por compatibilidade com páginas antigas
+        'pure-white': '#FFFFFF',  // branco literal (#FFFFFF)
+        'on-accent': '#FFFFFF',   // texto branco puro sobre botões/itens bg-accent
       },
       fontFamily: {
         display: ['Archivo', 'sans-serif'],

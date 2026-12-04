@@ -62,10 +62,17 @@ const ZAPI_CLIENT_TOKEN = Deno.env.get("ZAPI_CLIENT_TOKEN") ?? "";
 // a URL cadastrada no painel da Z-API ("Webhook ao receber") pra incluir
 // "?token=SEU_SEGREDO" no final — sem isso, a Z-API vai levar 401 e as
 // mensagens param de ser processadas.
+// Verificação OBRIGATÓRIA de autenticidade do webhook (fail-closed).
+// Defina ZAPI_WEBHOOK_SECRET nas Secrets da function e inclua ?token=SEU_SEGREDO
+// na URL configurada no painel da Z-API ("Webhook ao receber").
 const WEBHOOK_SECRET = Deno.env.get("ZAPI_WEBHOOK_SECRET");
 function isAuthorizedWebhookCall(req: Request): boolean {
-  if (!WEBHOOK_SECRET) return true;
-  return new URL(req.url).searchParams.get("token") === WEBHOOK_SECRET;
+  if (!WEBHOOK_SECRET) {
+    console.error("zapi-webhook: ZAPI_WEBHOOK_SECRET não configurado — bloqueando chamada (fail-closed).");
+    return false;
+  }
+  const provided = new URL(req.url).searchParams.get("token") || req.headers.get("x-webhook-secret") || "";
+  return provided.length > 0 && provided === WEBHOOK_SECRET;
 }
 
 // Ver nota completa em send-message/index.ts (mesmo bug, corrigido 2026-07-06):

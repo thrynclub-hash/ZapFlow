@@ -1,0 +1,29 @@
+{
+  "version": "5",
+  "specifiers": {
+    "jsr:@supabase/supabase-js@2": "2.110.0"
+  },
+  "jsr": {
+    "@supabase/supabase-js@2.110.0": {
+      "integrity": "6eadc04222c1d17bb35ab8f2127662e8e3f4efafff6983ac2cc9498cce6c01e0"
+    }
+  },
+  "workspace": {
+    "packageJson": {
+      "dependencies": [
+        "npm:@supabase/supabase-js@^2.45.0",
+        "npm:@vitejs/plugin-react@^4.3.1",
+        "npm:autoprefixer@^10.4.19",
+        "npm:lucide-react@0.383",
+        "npm:postcss@^8.4.41",
+        "npm:react-dom@^18.3.1",
+        "npm:react-router-dom@^6.26.0",
+        "npm:react@^18.3.1",
+        "npm:recharts@^2.12.0",
+        "npm:tailwindcss@^3.4.10",
+        "npm:vite@^5.4.1",
+        "npm:xlsx@~0.18.5"
+      ]
+    }
+  }
+}

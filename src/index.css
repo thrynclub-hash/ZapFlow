@@ -73,6 +73,36 @@
   animation: shimmer 2s infinite;
 }
 
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.animate-drawer {
+  animation: slideInRight 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: #E2E8F0;
+  border-radius: 0.5rem;
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: shimmer 1.6s infinite;
+}
+
+/* Micro-interação padrão para botões */
+.btn-press {
+  transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.btn-press:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
 /* Glass (2026-11-09) — usado só no Dashboard, pedido explícito do Leonardo
    pelos visuais. backdrop-filter nativo, sem lib nova. */
 .glass-panel {
