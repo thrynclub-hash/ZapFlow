@@ -1,9 +1,9 @@
 import { useEffect, useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Search, LayoutDashboard, Users, Megaphone, MessageCircle, Workflow,
-  ShoppingCart, Wallet, Landmark, Package, DollarSign, Bot, Settings,
-  Sparkles, BarChart2, GitBranch, Image, Cake, Truck, ShoppingBag, X
+  Search, LayoutDashboard, Users, Megaphone, MessageCircle,
+  ShoppingCart, Wallet, Landmark, Package, Bot, Settings,
+  BarChart2, GitBranch, X
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { getTerminology } from '../lib/verticals'
@@ -34,26 +34,19 @@ export default function CommandPalette({ open, onClose }) {
 
   const items = useMemo(() => {
     const all = [
-      { to: '/dashboard', label: 'Centro de Comando', group: 'Geral', icon: LayoutDashboard },
-      { to: '/contacts', label: `Contatos & ${term.customers}`, group: 'CRM', icon: Users },
-      { to: '/pipeline', label: 'Pipeline (Kanban)', group: 'CRM', icon: GitBranch, module: 'crm' },
-      { to: '/negocios', label: term.deals, group: 'CRM', icon: DollarSign, module: 'crm' },
-      { to: '/pdv', label: 'Terminal PDV', group: 'Operação', icon: ShoppingCart, module: 'pdv' },
-      { to: '/caixa', label: 'Caixa', group: 'Operação', icon: Wallet, module: 'pdv' },
-      { to: '/financeiro', label: 'Contas a Pagar/Receber', group: 'Financeiro', icon: Landmark, module: 'financeiro' },
-      { to: '/stock', label: `Catálogo & ${term.items}`, group: 'Operação', icon: Package, module: 'estoque' },
-      { to: '/fornecedores', label: 'Fornecedores', group: 'Operação', icon: Truck, module: 'estoque' },
-      { to: '/marketplace', label: 'Pedidos Marketplace', group: 'Operação', icon: ShoppingBag, module: 'estoque' },
-      { to: '/conversations', label: 'Bandeja de Conversas', group: 'WhatsApp', icon: MessageCircle },
-      { to: '/ai-agent', label: 'Agente de IA', group: 'WhatsApp', icon: Bot, module: 'ia_agent' },
-      { to: '/campaigns', label: 'Campanhas & Histórico', group: 'Marketing', icon: Megaphone },
+      { to: '/dashboard', label: 'Início', group: 'Geral', icon: LayoutDashboard },
+      { to: '/contacts', label: term.customers, group: 'Clientes', icon: Users },
+      { to: '/pipeline', label: term.deals, group: 'Vendas', icon: GitBranch, module: 'crm' },
+      { to: '/pdv', label: 'PDV (Vendas)', group: 'Vendas', icon: ShoppingCart, module: 'pdv' },
+      { to: '/caixa', label: 'Caixa', group: 'Vendas', icon: Wallet, module: 'pdv' },
+      { to: '/financeiro', label: 'Financeiro', group: 'Gestão', icon: Landmark, module: 'financeiro' },
+      { to: '/stock', label: `${term.items} & Estoque`, group: 'Gestão', icon: Package, module: 'estoque' },
+      { to: '/conversations', label: 'Conversas WhatsApp', group: 'WhatsApp', icon: MessageCircle },
+      { to: '/campaigns', label: 'Campanhas', group: 'WhatsApp', icon: Megaphone },
       { to: '/campaigns/new', label: 'Nova Campanha WhatsApp', group: 'Ação Rápida', icon: Megaphone },
-      { to: '/creatives', label: 'Biblioteca de Criativos', group: 'Marketing', icon: Image },
-      { to: '/birthdays', label: 'Aniversários', group: 'Marketing', icon: Cake },
-      { to: '/automations', label: 'Automações Visuais', group: 'Marketing', icon: Workflow },
-      { to: '/reports', label: 'Relatórios', group: 'Geral', icon: BarChart2 },
-      { to: '/onboarding', label: 'Personalizar Workspace (Onboarding)', group: 'Configurações', icon: Sparkles },
-      { to: '/settings', label: `Configurações da ${term.unit}`, group: 'Configurações', icon: Settings },
+      { to: '/ai-agent', label: 'Agente de IA', group: 'WhatsApp', icon: Bot, module: 'ia_agent' },
+      { to: '/reports', label: 'Relatórios', group: 'Sistema', icon: BarChart2 },
+      { to: '/settings', label: 'Configurações', group: 'Sistema', icon: Settings },
     ]
     return all.filter((i) => !i.module || modules[i.module] === true)
   }, [modules, term])
@@ -77,8 +70,8 @@ export default function CommandPalette({ open, onClose }) {
         className="w-full max-w-lg bg-card border border-border rounded-2xl shadow-2xl overflow-hidden animate-slideup"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
-          <Search size={18} className="text-muted shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-border">
+          <Search size={17} className="text-muted shrink-0" />
           <input
             autoFocus
             value={query}

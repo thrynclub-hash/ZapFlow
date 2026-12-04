@@ -97,9 +97,6 @@ export default function App() {
         <Route path="/admin/login" element={isAdmin ? <Navigate to="/admin" /> : <AdminLogin />} />
         <Route path="/reset-password" element={<ResetPassword />} />
 
-        {/* Onboarding interativo (multi-vertical) */}
-        <Route path="/onboarding" element={<PrivateRoute><Onboarding /></PrivateRoute>} />
-
         {/* App cliente */}
         <Route path="/" element={<PrivateRoute><Layout /></PrivateRoute>}>
           <Route path="dashboard" element={<Dashboard />} />
@@ -129,16 +126,16 @@ export default function App() {
         <Route path="/admin" element={<AdminRoute><Layout isAdmin /></AdminRoute>}>
           <Route index element={<AdminDashboard />} />
           <Route path="clients" element={<AdminClients />} />
+          <Route path="setup" element={<Onboarding />} />
           <Route path="pricing" element={<AdminPricing />} />
           <Route path="numbers" element={<AdminNumbers />} />
         </Route>
 
-        {/* Revendedor — white-label, reforma 2026-11-07. Reusa AdminClients/
-            AdminNumbers (já 100% guiados por RLS, select('*') sem filtro
-            manual) — eles mesmos detectam o modo revendedor via useAuth(). */}
+        {/* Revendedor — white-label */}
         <Route path="/reseller" element={<ResellerRoute><Layout isReseller /></ResellerRoute>}>
           <Route index element={<Navigate to="clients" replace />} />
           <Route path="clients" element={<AdminClients />} />
+          <Route path="setup" element={<Onboarding />} />
           <Route path="numbers" element={<AdminNumbers />} />
         </Route>
 
