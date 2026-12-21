@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Upload, Image, AlertCircle, CheckCircle, X, Clock, Calendar } from 'lucide-react'
+import { Upload, Image, AlertCircle, CheckCircle, X, Clock, Calendar, Sparkles } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { sleep, generateId } from '../lib/zapi'
@@ -48,6 +48,47 @@ export default function NewCampaign() {
   // habilitado quando alguma tag está marcada (nunca "todos os contatos"),
   // pra não virar um jeito de furar o motor automático com a lista toda.
   const [sendingNow, setSendingNow] = useState(false)
+
+  // Agente Criativo (diferencial ZapArte): a IA monta caption com spintax,
+  // follow-up e botões a partir da oferta — preenche o formulário pra
+  // revisar na prévia antes de agendar. Nada sai sem aprovar aqui.
+  const [creativeOpen, setCreativeOpen] = useState(false)
+  const [creativeOffer, setCreativeOffer] = useState('')
+  const [creativeAudience, setCreativeAudience] = useState('')
+  const [creativeTone, setCreativeTone] = useState('Próximo e simpático')
+  const [creativeGoal, setCreativeGoal] = useState('Vender')
+  const [creativeLoading, setCreativeLoading] = useState(false)
+  const [creativeError, setCreativeError] = useState('')
+  const [creativeDone, setCreativeDone] = useState(false)
+
+  async function generateCreative() {
+    if (!creativeOffer.trim()) { setCreativeError('Descreva a oferta primeiro (o que está vendendo).'); return }
+    setCreativeLoading(true)
+    setCreativeError('')
+    setCreativeDone(false)
+    try {
+      const { data, error } = await supabase.functions.invoke('creative-agent', {
+        body: { offer: creativeOffer.trim(), audience: creativeAudience.trim(), tone: creativeTone, goal: creativeGoal },
+      })
+      if (error || !data?.ok) {
+        setCreativeError(data?.error || error?.message || 'Não consegui gerar agora — tente de novo.')
+        return
+      }
+      const s = data.suggestion || {}
+      if (s.title && !form.name) setForm(f => ({ ...f, name: s.title }))
+      if (s.caption) setForm(f => ({ ...f, caption: s.caption }))
+      if (s.followup) { setWantsFollowUp(true); setFuCaption(s.followup) }
+      if (Array.isArray(s.quick_replies) && s.quick_replies.length) {
+        setWantsQuickReplies(true)
+        setQuickReplies(s.quick_replies.map((q, i) => ({ id: `ia-${i}`, label: q.label, action: 'send_message', message: q.message || '' })))
+      }
+      setCreativeDone(true)
+    } catch (e) {
+      setCreativeError(String(e?.message || e))
+    } finally {
+      setCreativeLoading(false)
+    }
+  }
   const fileRef = useRef()
 
   // Botões de resposta rápida (2026-07-03) — além de escrever "eu quero" na
@@ -490,6 +531,57 @@ export default function NewCampaign() {
         {/* Criativo */}
         <div className="bg-card border border-border rounded-xl p-5 space-y-4">
           <h3 className="font-display font-semibold text-white text-sm uppercase tracking-wide">2. Criativo</h3>
+
+          {/* Agente Criativo: gera a campanha a partir da oferta */}
+          <div className="bg-accent/5 border border-accent/20 rounded-xl p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-display font-semibold text-ink flex items-center gap-2">
+                <Sparkles size={15} className="text-accent" /> Gerar mensagem com IA
+              </p>
+              <div onClick={() => setCreativeOpen(v => !v)}
+                className={`w-10 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${creativeOpen ? 'bg-accent' : 'bg-border'}`}>
+                <div className={`w-4 h-4 bg-white rounded-full absolute top-1 transition-all ${creativeOpen ? 'left-5' : 'left-1'}`} />
+              </div>
+            </div>
+            {creativeOpen ? (
+              <div className="space-y-3">
+                <p className="text-xs text-muted font-body">
+                  Descreva a oferta em 1-2 frases. A IA monta título, mensagem com variação por pessoa,
+                  lembrete de retomada e botões de resposta — você revisa na prévia antes de agendar.
+                </p>
+                <textarea value={creativeOffer} onChange={e => setCreativeOffer(e.target.value)} rows={2}
+                  placeholder="Ex: promoção de limpeza dental com 30% off na primeira avaliação, esse mês"
+                  className="w-full bg-card border border-border rounded-lg px-3.5 py-2.5 text-sm text-ink font-body placeholder-muted/50 focus:outline-none focus:border-accent resize-none" />
+                <input value={creativeAudience} onChange={e => setCreativeAudience(e.target.value)}
+                  placeholder="Pra quem? (opcional — ex: pacientes que não vêm há 6 meses)"
+                  className="w-full bg-card border border-border rounded-lg px-3.5 py-2.5 text-sm text-ink font-body placeholder-muted/50 focus:outline-none focus:border-accent" />
+                <div className="grid grid-cols-2 gap-2">
+                  <select value={creativeTone} onChange={e => setCreativeTone(e.target.value)}
+                    className="bg-card border border-border rounded-lg px-3 py-2 text-sm text-ink font-body focus:outline-none focus:border-accent">
+                    <option>Próximo e simpático</option>
+                    <option>Direto ao ponto</option>
+                    <option>Formal</option>
+                  </select>
+                  <select value={creativeGoal} onChange={e => setCreativeGoal(e.target.value)}
+                    className="bg-card border border-border rounded-lg px-3 py-2 text-sm text-ink font-body focus:outline-none focus:border-accent">
+                    <option>Vender</option>
+                    <option>Agendar horário</option>
+                    <option>Fazer orçamento</option>
+                    <option>Reativar clientes parados</option>
+                  </select>
+                </div>
+                {creativeError && <p className="text-xs text-red-500 font-body">{creativeError}</p>}
+                {creativeDone && <p className="text-xs text-success font-body font-semibold">Pronto — preenchemos mensagem, follow-up e botões abaixo. Revise na prévia ao lado antes de agendar.</p>}
+                <button type="button" onClick={generateCreative} disabled={creativeLoading}
+                  className="btn-press w-full bg-accent hover:bg-accent-dim disabled:opacity-50 text-on-accent font-display font-bold py-3 rounded-xl text-sm transition-colors flex items-center justify-center gap-2">
+                  <Sparkles size={15} /> {creativeLoading ? 'Gerando…' : 'Gerar campanha com IA'}
+                </button>
+              </div>
+            ) : (
+              <p className="text-xs text-muted font-body">Sem ideia pro texto? A IA escreve pra você a partir da oferta — depois é só revisar e agendar.</p>
+            )}
+          </div>
+
           <div>
             <label className="block text-xs text-muted font-body mb-2">Imagem (opcional)</label>
             <input ref={fileRef} type="file" accept="image/*" onChange={handleImage} className="hidden" />
