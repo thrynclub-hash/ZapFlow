@@ -99,6 +99,10 @@ export default function AdminNumbers() {
     // daily_send_cap vem como string do input (ou vazio) — precisa virar
     // inteiro ou null antes de salvar (coluna integer no banco).
     const payload = { ...form, daily_send_cap: form.daily_send_cap === '' ? null : parseInt(form.daily_send_cap, 10) }
+    // Token vazio ao EDITAR = não mexer no token atual. O form busca o
+    // token via admin-number-secret ao abrir; se essa busca falhar/atrasar
+    // e o usuário salvar, NÃO pode gravar '' por cima da credencial real.
+    if (editing && !payload.zapi_token) delete payload.zapi_token
     if (editing) await supabase.from('client_numbers').update(payload).eq('id', editing.id)
     else await supabase.from('client_numbers').insert(payload)
     setSaving(false); setShowModal(false); fetchAll()
