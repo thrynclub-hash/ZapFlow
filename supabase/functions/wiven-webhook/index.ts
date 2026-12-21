@@ -63,7 +63,19 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ ok: true, ignored: true, reason: "identifier ou valor não reconhecido" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const { data: client } = await supabase.from("clients").select("id, reseller_id").eq("id", clientId).maybeSingle();
+    const { data: client } = await supabase.from("clients").select("id, reseller_id, plan_billing_cycle_days").eq("id", clientId).maybeSingle();
+
+    // Pagamento confirmado → cliente em dia: avança a próxima cobrança
+    // pelo ciclo dele (fase 3, 2026-12-21 — antes o webhook só registrava
+    // o split e o plan_next_charge_at nunca saía do lugar, marcando o
+    // cliente como "atrasado" pra sempre). Roda ANTES do check de
+    // parceiro: cliente direto (sem reseller_id) também pagou e também
+    // precisa do avanço.
+    const cycleDays = Number(client?.plan_billing_cycle_days) || 30;
+    const nextCharge = new Date();
+    nextCharge.setDate(nextCharge.getDate() + cycleDays);
+    await supabase.from("clients").update({ plan_next_charge_at: nextCharge.toISOString() }).eq("id", clientId);
+
     if (!client?.reseller_id) {
       return new Response(JSON.stringify({ ok: true, no_split: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }

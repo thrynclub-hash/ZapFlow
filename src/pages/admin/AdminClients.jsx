@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Plus, Edit2, Building2, Copy, Check, RefreshCw, Trash2, KeyRound, PackagePlus, X, CalendarCheck, Blocks } from 'lucide-react'
+import { Plus, Edit2, Building2, Copy, Check, RefreshCw, Trash2, KeyRound, PackagePlus, X, CalendarCheck, Blocks, Wallet } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import Modal from '../../components/Modal'
 import { useAuth } from '../../contexts/AuthContext'
@@ -37,6 +37,7 @@ export default function AdminClients() {
   const [provisioning, setProvisioning] = useState(null) // id do cliente sendo provisionado
   const [addonsClient, setAddonsClient] = useState(null) // cliente com o painel de add-ons aberto
   const [modulesClient, setModulesClient] = useState(null) // cliente com o painel de módulos aberto
+  const [wivenClient, setWivenClient] = useState(null) // cliente com o modal de cobrança Pix (Wiven) aberto
   const [form, setForm] = useState({ name: '', plan: 'Basic', segment: 'Alimentação', vertical: '', item_noun: 'Produto', status: 'active', access_key: '', plan_next_charge_at: '', plan_billing_cycle_days: 30 })
 
   useEffect(() => { fetchClients() }, [])
@@ -222,6 +223,10 @@ export default function AdminClients() {
                       className="text-muted hover:text-accent transition-colors p-1">
                       <PackagePlus size={14} />
                     </button>
+                    <button onClick={() => setWivenClient(c)} title="Cobrança Pix recorrente (Wiven) — ativa a mensalidade automática"
+                      className="text-muted hover:text-green-400 transition-colors p-1">
+                      <Wallet size={14} />
+                    </button>
                     <button onClick={() => setModulesClient(c)} title="Módulos: CRM (Pipeline) e Agente de IA"
                       className="text-muted hover:text-accent transition-colors p-1">
                       <Blocks size={14} />
@@ -293,6 +298,8 @@ export default function AdminClients() {
       {addonsClient && <AddonsModal client={addonsClient} onClose={() => setAddonsClient(null)} />}
 
       {modulesClient && <ModulesModal client={modulesClient} onClose={() => setModulesClient(null)} onSaved={fetchClients} />}
+
+      {wivenClient && <WivenBillingModal client={wivenClient} onClose={() => setWivenClient(null)} />}
 
       {showKey && (
         <Modal>
@@ -422,6 +429,88 @@ function AddonsModal({ client, onClose }) {
           <button onClick={addAddon} disabled={saving}
             className="w-full bg-accent hover:bg-accent-dim disabled:opacity-50 text-bg py-3 rounded-lg text-sm font-display font-bold transition-colors">
             {saving ? 'Adicionando...' : 'Adicionar add-on'}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+// Cobrança Pix recorrente via Wiven (fase 3, 2026-12-21). Admin-only,
+// mesma restrição da edge function wiven-create-subscription. O webhook
+// (wiven-webhook) confirma o pagamento depois e avança
+// plan_next_charge_at do cliente + registra o split pro parceiro.
+// Preço sugerido por plano — editável aqui (R$147–197 é a faixa
+// decidida pro ZapArte com criativo incluído).
+const WIVEN_PLAN_PRICES = { Starter: 147, Growth: 197, Scale: 197, Enterprise: 0 }
+
+function WivenBillingModal({ client, onClose }) {
+  const [value, setValue] = useState(WIVEN_PLAN_PRICES[client.plan] || 0)
+  const [saving, setSaving] = useState(false)
+  const [result, setResult] = useState(null) // { ok: true } | { error }
+  const [subId, setSubId] = useState(client.wiven_subscription_id || '')
+
+  async function activate() {
+    if (!Number(value) || Number(value) <= 0) { setResult({ error: 'Informe o valor mensal em R$.' }); return }
+    setSaving(true)
+    setResult(null)
+    try {
+      const { data, error } = await supabase.functions.invoke('wiven-create-subscription', {
+        body: { client_id: client.id, plan_name: client.plan, monthly_value: Number(value) },
+      })
+      if (error || !data?.ok) { setResult({ error: data?.error || error?.message || 'Erro ao criar assinatura.' }); return }
+      const id = data.subscription?.id || data.subscription?.subscription_id || ''
+      if (id) setSubId(id)
+      setResult({ ok: true })
+    } catch (e) {
+      setResult({ error: String(e?.message || e) })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Modal>
+      <div className="bg-card border border-border rounded-2xl p-6 w-full max-w-md animate-fadein space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="font-display font-bold text-xl text-white flex items-center gap-2"><Wallet size={18} className="text-green-400" /> Cobrança Pix recorrente</h3>
+          <button onClick={onClose} className="text-muted hover:text-white"><X size={20} /></button>
+        </div>
+
+        <div className="bg-surface border border-border rounded-lg p-3 text-sm font-body">
+          <p className="text-white font-medium">{client.name}</p>
+          <p className="text-muted text-xs mt-0.5">Plano {client.plan} · ciclo {client.plan_billing_cycle_days || 30} dias</p>
+        </div>
+
+        <div>
+          <label className="block text-xs text-muted font-body mb-1.5">Valor mensal (R$)</label>
+          <input type="number" min="1" step="0.01" value={value} onChange={e => setValue(e.target.value)}
+            className="w-full bg-surface border border-border rounded-lg px-4 py-3 text-sm text-white font-mono focus:outline-none focus:border-accent" />
+        </div>
+
+        {subId ? (
+          <p className="text-xs font-body text-green-400 bg-green-400/10 border border-green-400/20 rounded-lg px-3 py-2">
+            ✅ Assinatura ativa na Wiven — ID <code className="font-mono">{subId}</code>
+          </p>
+        ) : (
+          <p className="text-xs font-body text-amber-300 bg-amber-400/10 border border-amber-400/20 rounded-lg px-3 py-2">
+            ⚠ Ainda não tem assinatura. A Wiven vai gerar um QR Code Pix recorrente — o cliente paga uma vez e renova sozinho todo mês.
+          </p>
+        )}
+
+        <p className="text-[11px] font-body text-muted">
+          ⚠ Não testado ao vivo no ZapFlow ainda: ative, faça uma compra de teste e confira o webhook antes de cobrar cliente real.
+          Requer secrets WIVEN_PUBLIC_KEY / WIVEN_SECRET_KEY / WIVEN_WEBHOOK_TOKEN.
+        </p>
+
+        {result?.error && <p className="text-red-400 text-xs font-body">{result.error}</p>}
+        {result?.ok && <p className="text-green-400 text-xs font-body">✅ Assinatura criada — o pagamento cai na conta e o webhook confirma sozinho.</p>}
+
+        <div className="flex gap-3 pt-1">
+          <button type="button" onClick={onClose} className="flex-1 border border-border text-muted py-3 rounded-lg text-sm font-body hover:text-white transition-colors">Fechar</button>
+          <button type="button" onClick={activate} disabled={saving}
+            className="flex-1 bg-green-500 hover:bg-green-600 disabled:opacity-50 text-white py-3 rounded-lg text-sm font-display font-bold transition-colors">
+            {saving ? 'Criando...' : subId ? 'Recriar assinatura' : 'Ativar Pix recorrente'}
           </button>
         </div>
       </div>
