@@ -31,7 +31,7 @@ export default function Login() {
             <Zap size={20} className="text-bg" fill="currentColor" />
           </div>
           <div>
-            <h1 className="font-display font-bold text-white text-xl leading-none">ZapFlow</h1>
+            <h1 className="font-display font-bold text-white text-xl leading-none">ZapArte</h1>
             <p className="text-muted text-xs font-body mt-0.5">por Marusso Produções</p>
           </div>
         </div>

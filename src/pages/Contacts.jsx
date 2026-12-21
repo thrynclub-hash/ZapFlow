@@ -14,7 +14,7 @@ const SUPPORT_WHATSAPP = '5519997051919'
 const NO_TAG = '__sem_tag__'
 function addonLink(kind, companyName) {
   const label = kind === 'contacts' ? '+1000 contatos' : '+1 número de WhatsApp'
-  const text = `Oi! Sou d${companyName ? 'a empresa ' + companyName : 'o ZapFlow'} e quero contratar o add-on "${label}" no meu plano.`
+  const text = `Oi! Sou d${companyName ? 'a empresa ' + companyName : 'o ZapArte'} e quero contratar o add-on "${label}" no meu plano.`
   return `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(text)}`
 }
 

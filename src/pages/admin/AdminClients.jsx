@@ -499,7 +499,7 @@ function WivenBillingModal({ client, onClose }) {
         )}
 
         <p className="text-[11px] font-body text-muted">
-          ⚠ Não testado ao vivo no ZapFlow ainda: ative, faça uma compra de teste e confira o webhook antes de cobrar cliente real.
+          ⚠ Não testado ao vivo no ZapArte ainda: ative, faça uma compra de teste e confira o webhook antes de cobrar cliente real.
           Requer secrets WIVEN_PUBLIC_KEY / WIVEN_SECRET_KEY / WIVEN_WEBHOOK_TOKEN.
         </p>
 

@@ -42,7 +42,7 @@ export default function Layout({ isAdmin = false, isReseller = false }) {
   }, [isAdmin, navigate, quickAction.to])
 
   const brand = isAdmin ? null : isReseller ? client : resellerBrand
-  const brandName = brand?.name || client?.name || 'ZapFlow'
+  const brandName = brand?.name || client?.name || 'ZapArte'
 
   return (
     <div className="flex min-h-screen bg-bg">

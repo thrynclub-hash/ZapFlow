@@ -9,7 +9,7 @@ import { useAuth } from '../contexts/AuthContext'
 const SUPPORT_WHATSAPP = '5519997051919'
 function addonLink(kind, companyName) {
   const label = kind === 'contacts' ? '+1000 contatos' : '+1 número de WhatsApp'
-  const text = `Oi! Sou d${companyName ? 'a empresa ' + companyName : 'o ZapFlow'} e quero contratar o add-on "${label}" no meu plano.`
+  const text = `Oi! Sou d${companyName ? 'a empresa ' + companyName : 'o ZapArte'} e quero contratar o add-on "${label}" no meu plano.`
   return `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(text)}`
 }
 
@@ -152,11 +152,11 @@ export default function Settings() {
       </div>
 
       {/* Marca do revendedor (white-label) — só revendedor vê isto; os
-          clientes finais dele enxergam este logo no lugar de "ZapFlow". */}
+          clientes finais dele enxergam este logo no lugar de "ZapArte". */}
       {isReseller && (
         <div className="bg-card border border-border rounded-xl p-5 space-y-4">
           <h3 className="font-display font-semibold text-white flex items-center gap-2"><ImageIcon size={16} /> Sua marca</h3>
-          <p className="text-muted text-xs font-body">Esse logo aparece pros seus clientes finais no lugar do "ZapFlow".</p>
+          <p className="text-muted text-xs font-body">Esse logo aparece pros seus clientes finais no lugar do "ZapArte".</p>
           <div className="flex items-center gap-4">
             {logoUrl ? (
               <img src={logoUrl} alt="Logo" className="w-14 h-14 rounded-lg object-cover border border-border" />

@@ -160,7 +160,7 @@ export default function Reports() {
     const ws = XLSX.utils.json_to_sheet(data)
     const wb = XLSX.utils.book_new()
     XLSX.utils.book_append_sheet(wb, ws, 'Relatório')
-    XLSX.writeFile(wb, `relatorio_zapflow_${new Date().toISOString().split('T')[0]}.xlsx`)
+    XLSX.writeFile(wb, `relatorio_ZapArte_${new Date().toISOString().split('T')[0]}.xlsx`)
   }
 
   const CustomTooltip = ({ active, payload, label }) => {

@@ -60,7 +60,7 @@ export default function Landing() {
             <div className="w-8 h-8 rounded-lg bg-accent text-on-accent font-display font-bold text-sm flex items-center justify-center">
               Z
             </div>
-            <span className="font-display font-bold text-base text-ink">ZapFlow</span>
+            <span className="font-display font-bold text-base text-ink">ZapArte</span>
           </div>
 
           <div className="flex items-center gap-3">
@@ -179,7 +179,7 @@ export default function Landing() {
       {/* Footer */}
       <footer className="mt-auto border-t border-border bg-card">
         <div className="max-w-6xl mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted">
-          <p>© {new Date().getFullYear()} ZapFlow. Todos os direitos reservados.</p>
+          <p>© {new Date().getFullYear()} ZapArte. Todos os direitos reservados.</p>
           <div className="flex items-center gap-5">
             <Link to="/termos" className="hover:text-ink transition-colors">Termos</Link>
             <Link to="/privacidade" className="hover:text-ink transition-colors">Privacidade</Link>

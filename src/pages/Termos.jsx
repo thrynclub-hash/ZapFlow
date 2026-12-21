@@ -4,14 +4,14 @@ export default function Termos() {
   return (
     <LegalPageShell title="Termos de Uso" updatedAt="03/07/2026">
       <p>
-        Estes Termos de Uso regulam o acesso e uso do serviço <strong>ZapFlow</strong>, oferecido por
+        Estes Termos de Uso regulam o acesso e uso do serviço <strong>ZapArte</strong>, oferecido por
         Leonardo Marusso (CPF 473.503.798-54), atuando sob a marca <strong>Marusso Produções</strong>
         ("nós"). Ao contratar ou usar o serviço, você ("cliente") concorda com estes termos.
       </p>
 
       <h2>1. Objeto do serviço</h2>
       <p>
-        ZapFlow é uma plataforma de CRM e automação de relacionamento via WhatsApp, oferecida no modelo
+        ZapArte é uma plataforma de CRM e automação de relacionamento via WhatsApp, oferecida no modelo
         <strong> gerenciado</strong>: nós realizamos o setup inicial (conexão de API, configuração do número,
         importação de contatos) e entregamos o acesso pronto ao painel. A funcionalidade exata disponível
         depende do plano contratado.
@@ -33,7 +33,7 @@ export default function Termos() {
       </p>
 
       <h2>4. Uso aceitável e conformidade com regras do WhatsApp</h2>
-      <p>Você concorda em não usar o ZapFlow para:</p>
+      <p>Você concorda em não usar o ZapArte para:</p>
       <ul>
         <li>Disparo de mensagens em massa sem consentimento prévio dos destinatários (spam) — isso viola as políticas do WhatsApp e pode levar ao bloqueio do número, com custo e responsabilidade do cliente;</li>
         <li>Atividades ilegais ou que violem direitos de terceiros;</li>
@@ -42,7 +42,7 @@ export default function Termos() {
         <li>Engenharia reversa, cópia ou redistribuição do software (ver Licença de Uso).</li>
       </ul>
       <p>
-        O ZapFlow inclui recursos para reduzir risco de bloqueio (variação de mensagens, pausa entre envios,
+        O ZapArte inclui recursos para reduzir risco de bloqueio (variação de mensagens, pausa entre envios,
         opt-out), mas a responsabilidade final pelo conteúdo e pela base de contatos usada é do cliente.
       </p>
 
@@ -50,14 +50,14 @@ export default function Termos() {
       <p>
         Você mantém a titularidade sobre os dados que insere no serviço (contatos, mensagens, criativos).
         Ao usar o serviço, você nos concede uma licença limitada para armazenar e processar esses dados
-        unicamente para operar o ZapFlow em seu nome. Quando você importa contatos de terceiros (seus
+        unicamente para operar o ZapArte em seu nome. Quando você importa contatos de terceiros (seus
         próprios clientes), você declara ter base legal (LGPD) para esse tratamento — ver detalhes na
         Política de Privacidade.
       </p>
 
       <h2>6. Propriedade intelectual</h2>
       <p>
-        O software, marca, design e código do ZapFlow são de propriedade exclusiva de Leonardo Marusso/
+        O software, marca, design e código do ZapArte são de propriedade exclusiva de Leonardo Marusso/
         Marusso Produções. Nada nestes Termos transfere qualquer direito de propriedade intelectual ao
         cliente além do direito de uso descrito na seção 1.
       </p>

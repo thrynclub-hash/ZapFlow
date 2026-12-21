@@ -4,7 +4,7 @@ export default function Privacidade() {
   return (
     <LegalPageShell title="Política de Privacidade" updatedAt="03/07/2026">
       <p>
-        Esta Política de Privacidade descreve como <strong>ZapFlow</strong>, operado por Leonardo Marusso
+        Esta Política de Privacidade descreve como <strong>ZapArte</strong>, operado por Leonardo Marusso
         (CPF 473.503.798-54), atuando sob a marca <strong>Marusso Produções</strong> ("controlador"/
         "operador", conforme o caso — ver seção 2), coleta, usa, armazena e protege dados pessoais, em
         conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 — LGPD).
@@ -13,15 +13,15 @@ export default function Privacidade() {
       <h2>1. Quem é o responsável</h2>
       <p>
         Leonardo Marusso (CPF 473.503.798-54), atuando sob a marca Marusso Produções, com endereço em
-        Indaiatuba - SP, é o responsável pelo tratamento de dados através do ZapFlow. Contato para questões
+        Indaiatuba - SP, é o responsável pelo tratamento de dados através do ZapArte. Contato para questões
         de privacidade: leonardomarusso1@gmail.com.
       </p>
 
       <h2>2. Dois tipos de dados pessoais tratados — leia com atenção</h2>
       <p>
-        O ZapFlow lida com dois grupos diferentes de dados pessoais, com papéis diferentes na LGPD:
+        O ZapArte lida com dois grupos diferentes de dados pessoais, com papéis diferentes na LGPD:
       </p>
-      <h3>2.1 Seus dados como cliente da ZapFlow (nós somos controladores)</h3>
+      <h3>2.1 Seus dados como cliente da ZapArte (nós somos controladores)</h3>
       <ul>
         <li>Nome, e-mail, telefone e dados de cadastro da sua conta;</li>
         <li>Dados de cobrança (plano contratado, histórico de pagamento via Mercado Pago);</li>
@@ -33,10 +33,10 @@ export default function Privacidade() {
         <li>Conteúdo das mensagens/campanhas enviadas através da plataforma.</li>
       </ul>
       <p>
-        <strong>Importante:</strong> ao importar contatos de terceiros (seus próprios clientes) no ZapFlow,
+        <strong>Importante:</strong> ao importar contatos de terceiros (seus próprios clientes) no ZapArte,
         <strong> você é o controlador desses dados</strong> perante a LGPD — é sua responsabilidade garantir
         que tem base legal (consentimento, execução de contrato, legítimo interesse legítimo, etc.) para
-        tratar e enviar mensagens a essas pessoas. O ZapFlow atua como <strong>operador</strong>: processamos
+        tratar e enviar mensagens a essas pessoas. O ZapArte atua como <strong>operador</strong>: processamos
         esses dados apenas para viabilizar o envio das suas campanhas, seguindo suas instruções.
       </p>
 
@@ -93,7 +93,7 @@ export default function Privacidade() {
         <li>Revogação do consentimento, quando o tratamento se basear nele.</li>
       </ul>
       <p>
-        Se você é um contato importado por um cliente do ZapFlow (não o próprio cliente) e quer exercer
+        Se você é um contato importado por um cliente do ZapArte (não o próprio cliente) e quer exercer
         esses direitos, procure diretamente a empresa que enviou a mensagem — ela é a controladora dos seus
         dados. Se preferir, entre em contato conosco que direcionamos a solicitação.
       </p>

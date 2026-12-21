@@ -50,7 +50,7 @@ export default function AdminLogin() {
             <Zap size={20} className="text-bg" fill="currentColor" />
           </div>
           <div>
-            <h1 className="font-display font-bold text-white text-xl leading-none">ZapFlow</h1>
+            <h1 className="font-display font-bold text-white text-xl leading-none">ZapArte</h1>
             <p className="text-accent text-xs font-body mt-0.5 flex items-center gap-1"><Shield size={10} /> Admin</p>
           </div>
         </div>

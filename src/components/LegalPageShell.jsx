@@ -17,7 +17,7 @@ export default function LegalPageShell({ title, updatedAt, children }) {
           <div className="w-8 h-8 bg-accent rounded-lg flex items-center justify-center">
             <Zap size={16} className="text-bg" fill="currentColor" />
           </div>
-          <span className="font-display font-bold text-white">ZapFlow</span>
+          <span className="font-display font-bold text-white">ZapArte</span>
         </Link>
         <Link to="/" className="text-muted text-sm hover:text-white transition-colors">Voltar ao início</Link>
       </nav>
@@ -33,7 +33,7 @@ export default function LegalPageShell({ title, updatedAt, children }) {
       </article>
 
       <footer className="border-t border-border px-8 py-8 max-w-3xl mx-auto text-xs font-body text-muted">
-        <p className="font-bold text-white">ZapFlow</p>
+        <p className="font-bold text-white">ZapArte</p>
         <p className="mt-1">Um produto de Marusso Produções · Leonardo Marusso · CPF 473.503.798-54 · Indaiatuba - SP</p>
         <p className="mt-1">leonardomarusso1@gmail.com · (19) 99705-1919</p>
         <p className="mt-3 flex flex-wrap gap-x-2 gap-y-1">

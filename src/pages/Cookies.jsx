@@ -5,7 +5,7 @@ export default function CookiesPage() {
     <LegalPageShell title="Política de Cookies" updatedAt="03/07/2026">
       <p>
         Esta página explica quais cookies e tecnologias similares (como <code>localStorage</code> do
-        navegador) o <strong>ZapFlow</strong> utiliza. Não usamos cookies de publicidade ou rastreamento de
+        navegador) o <strong>ZapArte</strong> utiliza. Não usamos cookies de publicidade ou rastreamento de
         terceiros.
       </p>
 

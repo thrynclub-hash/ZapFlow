@@ -149,7 +149,7 @@ export function getTerminology(client) {
   const preset = getVerticalPreset(client?.vertical)
   let localOverride = null
   try {
-    const raw = localStorage.getItem(`zapflow_terminology_${client?.id || 'default'}`)
+    const raw = localStorage.getItem(`ZapArte_terminology_${client?.id || 'default'}`)
     if (raw) localOverride = JSON.parse(raw)
   } catch {
     // ignore storage errors

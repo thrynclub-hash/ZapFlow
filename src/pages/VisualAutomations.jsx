@@ -7,7 +7,7 @@ import {
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 
-// ZapFlow — Fluxos de Automação
+// ZapArte — Fluxos de Automação
 //
 // Bug real achado ao vivo (2026-11-10): esta tela era 100% estática —
 // 4 templates fictícios de loja de roupa ("Recuperação de Pix Abandonado",

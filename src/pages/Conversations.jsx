@@ -7,7 +7,7 @@ import {
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 
-// ZapFlow — Bandeja de Conversas Multiatendente (Inbox 3 Colunas)
+// ZapArte — Bandeja de Conversas Multiatendente (Inbox 3 Colunas)
 // Estilo Vocero / Helena:
 // Coluna 1: Lista de conversas com status (IA Atendendo / Humano / Pix Pendente)
 // Coluna 2: Chat ativo em tempo real com envio de texto, fotos e chave Pix
@@ -497,7 +497,7 @@ export default function Conversations() {
           )}
 
           <div className="pt-3 border-t border-border text-center">
-            <span className="text-[10px] font-mono text-muted">ZapFlow Omnichannel Sync</span>
+            <span className="text-[10px] font-mono text-muted">ZapArte Omnichannel Sync</span>
           </div>
         </div>
       </div>

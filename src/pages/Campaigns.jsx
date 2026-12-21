@@ -197,7 +197,7 @@ export default function Campaigns() {
   // Bug real reportado pelo Leonardo (Sodie, 2026-09-02): trocou a imagem
   // de uma campanha já ativa, o texto novo foi enviado certinho mas a
   // FOTO continuou saindo a antiga pro WhatsApp — mesmo com a tela do
-  // ZapFlow já mostrando a nova. Causa: o upload sempre usava o MESMO path
+  // ZapArte já mostrando a nova. Causa: o upload sempre usava o MESMO path
   // (`campaigns/{clientId}/{campaignId}.ext`, com upsert:true), então a
   // URL pública nunca mudava, só o conteúdo do arquivo "por baixo" dela.
   // O Z-API (e qualquer CDN no caminho) faz cache de mídia por URL — como

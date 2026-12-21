@@ -4,7 +4,7 @@ export default function ContratoAssinatura() {
   return (
     <LegalPageShell title="Contrato de Assinatura" updatedAt="03/07/2026">
       <p>
-        Este Contrato regula a contratação do serviço <strong>ZapFlow</strong>, oferecido por Leonardo
+        Este Contrato regula a contratação do serviço <strong>ZapArte</strong>, oferecido por Leonardo
         Marusso (CPF 473.503.798-54), atuando sob a marca <strong>Marusso Produções</strong>. Complementa os
         <a href="/termos"> Termos de Uso</a> — em caso de conflito específico sobre cobrança e assinatura,
         este contrato prevalece.
@@ -12,7 +12,7 @@ export default function ContratoAssinatura() {
 
       <h2>1. Estrutura de cobrança</h2>
       <p>
-        Diferente de um checkout automático self-service, o ZapFlow é contratado mediante contato direto
+        Diferente de um checkout automático self-service, o ZapArte é contratado mediante contato direto
         (WhatsApp/e-mail), com confirmação do plano, mensalidade e taxa de setup antes do início do
         serviço. A cobrança tem duas partes:
       </p>

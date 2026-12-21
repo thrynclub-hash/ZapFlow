@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react'
 import { Tag, Download, Calculator, Bot, Sparkles, Copy, Check, DollarSign, ShieldCheck, ArrowRight, Layers } from 'lucide-react'
 import * as XLSX from 'xlsx'
 
-// ZapFlow — Precificação & Simulador de Propostas Comerciais (Grokbot + ERP Whitelabel)
+// ZapArte — Precificação & Simulador de Propostas Comerciais (Grokbot + ERP Whitelabel)
 // Permite ao Leonardo e aos Revendedores simularem custos de tokens, infraestrutura,
 // margem de lucro garantida e gerarem propostas prontas para o lojista final.
 
@@ -60,12 +60,12 @@ export default function AdminPricing() {
     const fixedInfraShare = FIXED_OVERHEAD / Math.max(1, clientCount)
     const totalRealCost = zapiCost + grokTokenCost + fixedInfraShare
 
-    // 2. Preço Cobrado pela Plataforma ZapFlow (Leonardo)
+    // 2. Preço Cobrado pela Plataforma ZapArte (Leonardo)
     // Cobre custos reais + margem saudável de 40%
-    const zapflowBaseCharge = Math.max(249, Math.round((totalRealCost * 1.45) / 10) * 10 - 1)
+    const ZapArteBaseCharge = Math.max(249, Math.round((totalRealCost * 1.45) / 10) * 10 - 1)
 
     // 3. Lucro Líquido do Parceiro / Revendedor
-    const partnerMonthlyProfit = customMonthly - zapflowBaseCharge
+    const partnerMonthlyProfit = customMonthly - ZapArteBaseCharge
     const partnerFirstMonthTotal = Number(customSetup) + partnerMonthlyProfit
     const partnerMarginPct = Math.round((partnerMonthlyProfit / customMonthly) * 100)
 
@@ -74,7 +74,7 @@ export default function AdminPricing() {
       grokTokenCost,
       fixedInfraShare,
       totalRealCost,
-      zapflowBaseCharge,
+      ZapArteBaseCharge,
       partnerMonthlyProfit,
       partnerFirstMonthTotal,
       partnerMarginPct
@@ -301,8 +301,8 @@ Podemos dar início à implantação essa semana?`
                   </div>
 
                   <div className="flex justify-between text-accent font-bold pt-1">
-                    <span>Custo ZapFlow (Repasse Leonardo):</span>
-                    <span>{money(simulation.zapflowBaseCharge)}</span>
+                    <span>Custo ZapArte (Repasse Leonardo):</span>
+                    <span>{money(simulation.ZapArteBaseCharge)}</span>
                   </div>
                 </div>
 
@@ -327,7 +327,7 @@ Podemos dar início à implantação essa semana?`
               <div className="bg-surface/50 border border-border rounded-2xl p-4 flex items-start gap-3">
                 <ShieldCheck size={18} className="text-accent shrink-0 mt-0.5" />
                 <p className="text-xs text-muted font-body leading-relaxed">
-                  <strong className="text-ink">Trava Anti-Prejuízo:</strong> O custo dos tokens do Grokbot e do WhatsApp já está embutido na taxa do ZapFlow. O cliente nunca recebe faturas surpresa de APIs e você tem margem previsível todo mês.
+                  <strong className="text-ink">Trava Anti-Prejuízo:</strong> O custo dos tokens do Grokbot e do WhatsApp já está embutido na taxa do ZapArte. O cliente nunca recebe faturas surpresa de APIs e você tem margem previsível todo mês.
                 </p>
               </div>
             </div>

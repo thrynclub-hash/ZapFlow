@@ -1,15 +1,18 @@
+import { useEffect, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Users, Megaphone, BarChart2, Settings,
   LogOut, Shield, Building2, Tag, Smartphone, X, MessageCircle,
-  Bot, Sparkles,
-  GitBranch, PanelLeftClose, PanelLeftOpen
+  Bot, Sparkles, Zap,
+  GitBranch, PanelLeftClose, PanelLeftOpen, CheckCircle2, XCircle, Cake
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { getTerminology } from '../lib/verticals'
+import { supabase } from '../lib/supabase'
 
 // Navegação limpa para o cliente final — exibe APENAS o que foi contratado,
 // sem poluição de marketplaces, termos técnicos ou botões duplicados.
+// Seções em maiúsculas + badge "Novo" (padrão do painel ZapGPT).
 function buildClientNavGroups(term) {
   return [
     {
@@ -30,12 +33,13 @@ function buildClientNavGroups(term) {
       items: [
         { to: '/conversations', icon: MessageCircle, label: 'Conversas' },
         { to: '/campaigns', icon: Megaphone, label: 'Campanhas' },
-        { to: '/ai-agent', icon: Bot, label: 'Agente de IA', module: 'ia_agent' },
+        { to: '/ai-agent', icon: Bot, label: 'Agente de IA', module: 'ia_agent', badge: 'Novo' },
       ],
     },
     {
       title: 'Sistema',
       items: [
+        { to: '/birthdays', icon: Cake, label: 'Aniversários' },
         { to: '/reports', icon: BarChart2, label: 'Relatórios' },
         { to: '/settings', icon: Settings, label: 'Configurações' },
       ],
@@ -102,9 +106,46 @@ export default function Sidebar({
     .filter((g) => g.items.length > 0)
 
   const brand = isAdmin ? null : isReseller ? client : resellerBrand
-  const brandName = brand?.name || 'ZapFlow'
+  const brandName = brand?.name || 'ZapArte'
   const brandLogo = brand?.logo_url || null
   const userName = profile?.full_name || profile?.email || 'Usuário'
+
+  // Seletor de número (padrão ZapGPT: "Número selecionado" + status
+  // Conectado). Lista vem do client_numbers; o campo connection_status é
+  // atualizado sozinho pelo run-automations (a cada 5 min) e pelo
+  // botão "testar conexão" (zapi-status).
+  const clientId = profile?.client_id || null
+  const [numbers, setNumbers] = useState([])
+  const [selectedNumberId, setSelectedNumberId] = useState(() => localStorage.getItem('zaparte_number_id') || '')
+
+  useEffect(() => {
+    if (!clientId || isAdmin) return
+    let active = true
+    supabase
+      .from('client_numbers')
+      .select('id, label, phone, active, connection_status')
+      .eq('client_id', clientId)
+      .eq('active', true)
+      .order('created_at', { ascending: true })
+      .then(({ data }) => {
+        if (!active) return
+        const list = data || []
+        setNumbers(list)
+        setSelectedNumberId((prev) => {
+          const valid = prev && list.some((n) => n.id === prev)
+          return valid ? prev : (list[0]?.id || '')
+        })
+      })
+    return () => { active = false }
+  }, [clientId, isAdmin])
+
+  function pickNumber(id) {
+    setSelectedNumberId(id)
+    localStorage.setItem('zaparte_number_id', id)
+  }
+
+  const selectedNumber = numbers.find((n) => n.id === selectedNumberId) || numbers[0] || null
+  const isConnected = selectedNumber?.connection_status === 'connected'
 
   async function handleLogout() {
     await logout()
@@ -122,23 +163,19 @@ export default function Sidebar({
           open ? 'translate-x-0' : '-translate-x-full'
         } md:translate-x-0`}
       >
-        {/* Logo / Marca */}
-        <div className="px-4 h-14 flex items-center justify-between border-b border-border">
+        {/* Logo ZapArte (centrada, como no painel de referência) */}
+        <div className="px-4 h-16 flex items-center justify-between border-b border-border">
           <div className="min-w-0 flex items-center gap-2.5">
-            {brandLogo ? (
-              <img src={brandLogo} alt={brandName} className="w-8 h-8 rounded-lg object-cover shrink-0 border border-border" />
-            ) : (
-              <div className="w-8 h-8 bg-accent rounded-lg flex items-center justify-center text-on-accent font-display font-bold text-sm shrink-0">
-                {brandName[0]}
-              </div>
-            )}
+            <div className="w-9 h-9 bg-accent rounded-xl flex items-center justify-center shrink-0 shadow-xs">
+              <Zap size={18} className="text-white" fill="currentColor" />
+            </div>
             {!collapsed && (
               <div className="min-w-0">
-                <span className="font-display font-bold text-ink text-sm truncate block leading-tight">
+                <span className="font-display font-bold text-ink text-base truncate block leading-tight">
                   {brandName}
                 </span>
                 <p className="font-mono text-[10px] tracking-wider text-muted uppercase truncate">
-                  {isReseller ? 'Parceiro' : isAdmin ? 'Admin' : 'CRM & Gestão'}
+                  {isReseller ? 'Parceiro' : isAdmin ? 'Admin' : 'Automação com IA'}
                 </p>
               </div>
             )}
@@ -162,15 +199,42 @@ export default function Sidebar({
           </button>
         </div>
 
-        {/* Empresa Ativa */}
-        {!isAdmin && !collapsed && profile?.client && (
-          <div className="mx-3 mt-4 px-3 py-2.5 rounded-xl bg-surface border border-border/70">
-            <p className="text-[10px] text-muted font-mono uppercase tracking-wide">{term.unit}</p>
-            <p className="text-xs text-ink font-body font-bold truncate mt-0.5">{profile.client.name}</p>
+        {/* Seletor de número com status de conexão (padrão ZapGPT) */}
+        {!isAdmin && !collapsed && numbers.length > 0 && (
+          <div className="mx-3 mt-4 rounded-xl bg-surface border border-border/80 px-3 py-2.5">
+            <p className="text-[10px] text-muted font-mono uppercase tracking-wide mb-1">
+              Número selecionado
+            </p>
+            <select
+              value={selectedNumber?.id || ''}
+              onChange={(e) => pickNumber(e.target.value)}
+              className="w-full bg-card border border-border rounded-lg px-2.5 py-2 text-sm text-ink font-body font-medium focus:outline-none focus:border-accent cursor-pointer"
+            >
+              {numbers.map((n) => (
+                <option key={n.id} value={n.id}>
+                  {n.label || n.phone || 'Número'}
+                </option>
+              ))}
+            </select>
+            <div className="flex items-center gap-1.5 mt-2">
+              {isConnected ? (
+                <>
+                  <CheckCircle2 size={13} className="text-success" />
+                  <span className="text-xs font-body font-medium text-success">Conectado</span>
+                </>
+              ) : (
+                <>
+                  <XCircle size={13} className="text-muted" />
+                  <span className="text-xs font-body text-muted">
+                    {selectedNumber?.connection_status === 'disconnected' ? 'Desconectado' : 'Verificando...'}
+                  </span>
+                </>
+              )}
+            </div>
           </div>
         )}
 
-        {/* Menu de Navegação */}
+        {/* Menu de navegação — seções em maiúsculas */}
         <nav className="flex-1 px-3 py-4 overflow-y-auto space-y-5">
           {navGroups.map((group, i) => (
             <div key={group.title ?? i} className="space-y-1">
@@ -179,7 +243,7 @@ export default function Sidebar({
                   {group.title}
                 </span>
               )}
-              {group.items.map(({ to, icon: Icon, label }) => (
+              {group.items.map(({ to, icon: Icon, label, badge }) => (
                 <NavLink
                   key={to}
                   to={to}
@@ -191,13 +255,22 @@ export default function Sidebar({
                       collapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
                     } py-2 rounded-xl text-[13px] font-body font-medium transition-all ${
                       isActive
-                        ? 'bg-accent text-on-accent font-semibold shadow-xs'
+                        ? 'bg-accent/10 text-accent font-semibold'
                         : 'text-muted hover:text-ink hover:bg-surface'
                     }`
                   }
                 >
                   <Icon size={16} strokeWidth={1.9} className="shrink-0" />
-                  {!collapsed && <span className="truncate">{label}</span>}
+                  {!collapsed && (
+                    <>
+                      <span className="truncate flex-1 text-left">{label}</span>
+                      {badge && (
+                        <span className="text-[9px] font-display font-bold uppercase tracking-wide bg-success/15 text-success px-1.5 py-0.5 rounded-full shrink-0">
+                          {badge}
+                        </span>
+                      )}
+                    </>
+                  )}
                 </NavLink>
               ))}
             </div>
@@ -238,7 +311,7 @@ export default function Sidebar({
             {!collapsed && (
               <div className="min-w-0 leading-tight">
                 <p className="text-xs font-semibold text-ink truncate">{userName}</p>
-                <p className="text-[10px] text-muted font-mono truncate">{isAdmin ? 'Admin' : 'Conta Ativa'}</p>
+                <p className="text-[10px] font-mono text-muted truncate">{isAdmin ? 'Admin' : 'Conta Ativa'}</p>
               </div>
             )}
           </div>

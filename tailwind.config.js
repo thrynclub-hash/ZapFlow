@@ -4,22 +4,25 @@ export default {
   theme: {
     extend: {
       colors: {
-        bg: '#F8FAFC',            // fundo neutro clean (Slate 50)
-        card: '#FFFFFF',          // superfícies de card branco puro
-        border: '#E2E8F0',        // borda sutil (Slate 200)
-        accent: '#2563EB',        // azul corporativo clean (Blue 600)
-        'accent-dim': '#1D4ED8',  // hover (Blue 700)
+        // Identidade Marusso (leonardomarusso.com.br) — extraída do CSS do
+        // site em 2026-12-21: creme quente, bege, azul elétrico, verde.
+        bg: '#F6F4EF',            // fundo creme quente
+        card: '#FFFDF8',          // card off-white quente
+        border: '#E7E1D4',        // borda bege sutil
+        accent: '#0029E9',        // azul elétrico Marusso (destaque)
+        'accent-dim': '#0022BC',  // hover (azul mais escuro)
         violet: '#7C3AED',        // destaque secundário raro
-        gold: '#D97706',          // alerta/destaque âmbar
-        muted: '#64748B',         // texto secundário (Slate 500)
-        surface: '#F1F5F9',       // fundo sutil de inputs/hover (Slate 100)
-        ink: '#0F172A',           // texto principal (Slate 900)
-        white: '#0F172A',         // legado: compatibilidade com páginas antigas
+        gold: '#B45309',          // alerta/destaque âmbar (escuro p/ creme)
+        muted: '#7A736A',         // texto secundário (quente)
+        surface: '#EFE9DC',       // fundo sutil de inputs/hover (bege)
+        ink: '#211D15',           // texto principal (quase preto quente)
+        white: '#211D15',         // legado: compatibilidade com páginas antigas
         'pure-white': '#FFFFFF',  // branco literal (#FFFFFF)
         'on-accent': '#FFFFFF',   // texto branco puro sobre botões bg-accent
+        success: '#177245',       // verde Marusso (status ok/conectado)
       },
       fontFamily: {
-        display: ['Archivo', 'sans-serif'],
+        display: ['Fraunces', 'Georgia', 'serif'],
         body: ['Archivo', 'sans-serif'],
         mono: ['"IBM Plex Mono"', 'monospace'],
       },

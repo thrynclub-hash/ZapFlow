@@ -31,7 +31,7 @@ export function AuthProvider({ children }) {
       // state em um próximo render, tarde demais pro navigate() daqui.
       // Se este cliente pertence a um revendedor, busca a marca dele (nome +
       // logo) pra white-label — o cliente final vê a marca do revendedor,
-      // não "ZapFlow". Precisa da policy de RLS "Sub-client reads own
+      // não "ZapArte". Precisa da policy de RLS "Sub-client reads own
       // reseller brand" (migration) — sem ela, RLS bloqueia e brand vem null.
       if (cli?.reseller_id) {
         const { data: brand } = await supabase.from('clients').select('name, logo_url').eq('id', cli.reseller_id).single()
