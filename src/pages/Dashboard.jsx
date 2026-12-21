@@ -274,7 +274,7 @@ export default function Dashboard() {
                 key={p.days}
                 onClick={() => setPeriodDays(p.days)}
                 className={`btn-press px-3.5 py-1.5 rounded-full text-xs font-display font-semibold transition-colors ${
-                  periodDays === p.days ? 'bg-accent text-white shadow-xs' : 'text-muted hover:text-ink'
+                  periodDays === p.days ? 'bg-accent text-on-accent shadow-xs' : 'text-muted hover:text-ink'
                 }`}
               >
                 {p.label}
@@ -295,7 +295,7 @@ export default function Dashboard() {
       {hasIa && (
         <div className="bg-accent/5 border border-accent/20 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-accent text-white flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-accent text-on-accent flex items-center justify-center shrink-0">
               <Bot size={20} />
             </div>
             <div className="min-w-0">
@@ -461,7 +461,7 @@ export default function Dashboard() {
                   <div
                     className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                       act.primary
-                        ? 'bg-accent text-white'
+                        ? 'bg-accent text-on-accent'
                         : 'bg-surface text-ink group-hover:bg-accent/10 group-hover:text-accent transition-colors'
                     }`}
                   >

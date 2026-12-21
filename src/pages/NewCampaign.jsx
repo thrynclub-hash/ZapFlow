@@ -417,14 +417,24 @@ export default function NewCampaign() {
   const estimatedWeeks = (estimatedDays / 7).toFixed(1)
   const stopDTPreview = combineDateTime(form.stop_date, form.stop_time)
 
+  // Prévia ao vivo (padrão ZapGPT: celular mostrando a mensagem como o
+  // cliente vai receber). Usa o nome do 1º contato do público pra
+  // {{nome}} ficar real, e a 1ª variação do spintax {a|b|c} — no envio
+  // cada pessoa recebe uma variação sorteada, a prévia é só referência.
+  const previewName = (filteredContacts[0]?.name || 'Maria').split(' ')[0]
+  const previewText = personalizeMessage(form.caption, previewName)
+    .replace(/\{([^{}]+)\}/g, (_, inner) => inner.split('|')[0])
+  const previewImage = imagePreview || imageUrlInput.trim()
+
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-6xl mx-auto">
       <div className="mb-8">
-        <h1 className="font-display font-bold text-3xl text-white">Novo Disparo</h1>
-        <p className="text-muted text-sm font-body mt-1">Configure a campanha — o envio roda sozinho, respeitando o limite diário</p>
+        <h1 className="font-display font-bold text-3xl text-ink">Novo Disparo</h1>
+        <p className="text-muted text-sm font-body mt-1">Monte a mensagem, veja a prévia ao lado e agende — o envio roda sozinho, respeitando o limite diário</p>
       </div>
 
-      <form onSubmit={handleSend} className="space-y-6">
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
+      <form onSubmit={handleSend} className="space-y-6 min-w-0">
         {/* Identificação */}
         <div className="bg-card border border-border rounded-xl p-5 space-y-4">
           <h3 className="font-display font-semibold text-white text-sm uppercase tracking-wide">1. Identificação</h3>
@@ -830,6 +840,58 @@ export default function NewCampaign() {
           {targetTags.length > 0 && <p className="text-xs text-muted font-body text-center -mt-2">Envio de teste imediato, sem agendar — passa pela mesma Edge Function e mesmo limite diário do disparo normal.</p>}
         </div>
       </form>
+
+      {/* Coluna lateral: prévia no celular + resumo (padrão ZapGPT) */}
+      <aside className="lg:sticky lg:top-24 space-y-4">
+        <div className="bg-card border border-border rounded-3xl p-3 shadow-xs">
+          <div className="rounded-[1.7rem] border border-border overflow-hidden bg-surface">
+            <div className="bg-card px-4 py-3 flex items-center gap-2.5 border-b border-border">
+              <div className="w-8 h-8 rounded-full bg-accent/10 text-accent flex items-center justify-center font-display font-bold text-sm shrink-0">
+                {(selectedNumber?.label || 'Z')[0]}
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-display font-semibold text-ink truncate">{selectedNumber?.label || 'Seu número'}</p>
+                <p className="text-[11px] text-success font-body">online</p>
+              </div>
+            </div>
+            <div className="p-3.5 min-h-[280px]" style={{ backgroundColor: '#ECE5DD' }}>
+              <div className="ml-auto max-w-[88%] rounded-xl rounded-tr-none shadow-xs overflow-hidden" style={{ backgroundColor: '#D9FDD3' }}>
+                {previewImage && <img src={previewImage} alt="prévia" className="w-full max-h-44 object-cover" onError={e => { e.target.style.display = 'none' }} />}
+                <div className="px-3 py-2.5">
+                  <p className="text-[13px] font-body text-ink whitespace-pre-wrap break-words">
+                    {previewText || 'Sua mensagem aparece aqui conforme você escreve…'}
+                  </p>
+                  <p className="text-[10px] text-muted font-mono text-right mt-1">
+                    {new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} ✓✓
+                  </p>
+                </div>
+                {wantsQuickReplies && quickReplies.filter(q => q.label.trim()).length > 0 && (
+                  <div className="border-t border-ink/10 px-2 py-2 space-y-1.5">
+                    {quickReplies.filter(q => q.label.trim()).map((q, i) => (
+                      <div key={i} className="text-center text-[12px] font-body font-medium text-[#00A5F4] bg-white/70 rounded-lg py-1.5 px-2">
+                        {q.label}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <p className="text-[11px] font-body text-muted mt-3 text-center">
+                Prévia com o nome de {previewName} e a 1ª variação do texto — cada pessoa recebe a sua.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-card border border-border rounded-2xl p-4 space-y-2">
+          <h3 className="font-display font-semibold text-ink text-sm">Resumo do disparo</h3>
+          <div className="flex justify-between text-sm font-body"><span className="text-muted">Quem recebe</span><span className="text-ink font-medium">{filteredContacts.length} contato(s)</span></div>
+          <div className="flex justify-between text-sm font-body"><span className="text-muted">Ritmo</span><span className="text-ink">{form.daily_limit}/dia (~{estimatedDays} dia(s))</span></div>
+          <div className="flex justify-between text-sm font-body"><span className="text-muted">Janela</span><span className="text-ink">{form.daily_start_hour}h–{form.daily_end_hour}h{form.weekdays_only ? ', dias úteis' : ''}</span></div>
+          {wantsQuickReplies && <div className="flex justify-between text-sm font-body"><span className="text-muted">Botões de resposta</span><span className="text-ink">{quickReplies.filter(q => q.label.trim()).length}</span></div>}
+          {wantsFollowUp && <div className="flex justify-between text-sm font-body"><span className="text-muted">Lembrete (follow-up)</span><span className="text-ink">{fuDelayDays} dia(s) depois</span></div>}
+        </div>
+      </aside>
+      </div>
     </div>
   )
 }

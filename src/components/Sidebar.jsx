@@ -167,7 +167,7 @@ export default function Sidebar({
         <div className="px-4 h-16 flex items-center justify-between border-b border-border">
           <div className="min-w-0 flex items-center gap-2.5">
             <div className="w-9 h-9 bg-accent rounded-xl flex items-center justify-center shrink-0 shadow-xs">
-              <Zap size={18} className="text-white" fill="currentColor" />
+              <Zap size={18} className="text-on-accent" fill="currentColor" />
             </div>
             {!collapsed && (
               <div className="min-w-0">
