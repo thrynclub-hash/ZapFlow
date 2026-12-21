@@ -51,7 +51,16 @@ Deno.serve(async (req: Request) => {
     }
 
     const event = body?.event || body?.type || "";
-    const isPaymentConfirmed = typeof event === "string" && (event.includes("SUBSCRIPTION") || event.includes("TRANSACTION")) && !event.includes("REFUND") && !event.includes("CANCEL") && !event.includes("CHARGED_BACK");
+    // Nomes conferidos no painel da Wiven (2026-12-21) vêm em português
+    // ("Transação paga", "Assinatura renovada"); códigos em inglês
+    // (TRANSACTION_PAID etc) também são aceitos. Normaliza acentos/caixa
+    // antes de comparar. Só PAGAMENTO CONFIRMADO passa: iniciada/pendente/
+    // criada/grátis ficam de fora de propósito (não houve dinheiro ainda).
+    const ev = String(event).normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
+    const isPtPayment = ev.includes("TRANSACAO PAGA") || ev.includes("ASSINATURA RENOVADA");
+    const isEnPayment = ev.includes("SUBSCRIPTION") || ev.includes("TRANSACTION");
+    const isNegative = ["REFUND", "CANCEL", "CHARGED_BACK", "ESTORN", "CONTESTAD", "CHARGEBACK", "EXPIRAD", "REEMBOLS"].some((s) => ev.includes(s));
+    const isPaymentConfirmed = typeof event === "string" && (isPtPayment || isEnPayment) && !isNegative;
     if (!isPaymentConfirmed) {
       return new Response(JSON.stringify({ ok: true, ignored: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -87,6 +96,15 @@ Deno.serve(async (req: Request) => {
     const { data: reseller } = await supabase.from("clients").select("id, commission_pct, wiven_pix_key").eq("id", client.reseller_id).single();
     const commissionPct = Number(reseller?.commission_pct ?? 70);
     const commissionAmount = Math.round(amount * (commissionPct / 100) * 100) / 100;
+
+    // Dedupe: "Transação paga" e "Assinatura renovada" podem disparar pro
+    // mesmo pagamento — não registra o repasse do parceiro em dobro.
+    if (reference) {
+      const { data: dup } = await supabase.from("wiven_transfers").select("id").eq("wiven_reference", reference).maybeSingle();
+      if (dup) {
+        return new Response(JSON.stringify({ ok: true, duplicate: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+    }
 
     await supabase.from("wiven_transfers").insert({
       reseller_client_id: client.reseller_id,
