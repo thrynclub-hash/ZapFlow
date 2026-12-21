@@ -34,9 +34,6 @@ export default function AdminPricing() {
   const [selectedVertical, setSelectedVertical] = useState('moda')
   const [conversations, setConversations] = useState(1500)
   const [hasGrok, setHasGrok] = useState(true)
-  const [hasStock, setHasStock] = useState(true)
-  const [hasPdv, setHasPdv] = useState(true)
-  const [hasFiscal, setHasFiscal] = useState(false)
   const [copied, setCopied] = useState(false)
 
   // Margem personalizada do revendedor
@@ -93,10 +90,8 @@ Olá! Conforme conversamos, estruturei a solução ideal para automatizar o aten
 
 *O que está incluso na plataforma:*
 ${hasGrok ? '✅ Atendente de Vendas 24/7 no WhatsApp (envia fotos das peças, tira dúvidas de tamanhos, calcula frete e gera o Pix na hora sem parecer robô)' : ''}
-${hasStock ? '✅ Catálogo & Controle de Estoque com Grade (cores, tamanhos P/M/G e fotos organizadas)' : ''}
-${hasPdv ? '✅ Terminal PDV de Balcão Offline (sua loja nunca trava mesmo se a internet oscilar)' : ''}
-${hasFiscal ? '✅ Emissão Integrada de NFC-e / NF-e no balcão' : ''}
-✅ Zero dependência de ERP terceiro: tudo centralizado em um único painel.
+✅ Campanhas e disparos no WhatsApp direto do painel.
+✅ Atendimento e vendas centralizados em um único painel.
 
 *Investimento:*
 • *Implantação & Setup*: ${money(customSetup)} (único — inclui cadastro inicial do catálogo, fotos e configuração da persona de atendimento)
@@ -223,45 +218,6 @@ Podemos dar início à implantação essa semana?`
                     <div>
                       <p className="text-xs font-medium text-ink">Atendente Grokbot</p>
                       <p className="text-[10px] text-muted">Fotos + Pix + Promoções</p>
-                    </div>
-                  </label>
-
-                  <label className="flex items-center gap-2 p-3 rounded-xl border border-border bg-surface/30 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={hasStock}
-                      onChange={e => setHasStock(e.target.checked)}
-                      className="rounded text-accent focus:ring-accent"
-                    />
-                    <div>
-                      <p className="text-xs font-medium text-ink">Estoque & Grade</p>
-                      <p className="text-[10px] text-muted">Variações e Kardex nativo</p>
-                    </div>
-                  </label>
-
-                  <label className="flex items-center gap-2 p-3 rounded-xl border border-border bg-surface/30 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={hasPdv}
-                      onChange={e => setHasPdv(e.target.checked)}
-                      className="rounded text-accent focus:ring-accent"
-                    />
-                    <div>
-                      <p className="text-xs font-medium text-ink">PDV & Balcão</p>
-                      <p className="text-[10px] text-muted">Venda rápida e Caixa</p>
-                    </div>
-                  </label>
-
-                  <label className="flex items-center gap-2 p-3 rounded-xl border border-border bg-surface/30 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={hasFiscal}
-                      onChange={e => setHasFiscal(e.target.checked)}
-                      className="rounded text-accent focus:ring-accent"
-                    />
-                    <div>
-                      <p className="text-xs font-medium text-ink">Emissor Fiscal A1</p>
-                      <p className="text-[10px] text-muted">NFC-e e NF-e própria</p>
                     </div>
                   </label>
                 </div>

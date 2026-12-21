@@ -1,16 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Users, MessageCircle, Megaphone, ShoppingCart, Package,
-  Wallet, Landmark, ArrowRight, Plus, TrendingUp, AlertTriangle, Bot
+  Users, MessageCircle, Megaphone,
+  ArrowRight, Plus, TrendingUp, Bot, Cake
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { getTerminology } from '../lib/verticals'
-
-function money(val) {
-  return `R$ ${Number(val || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-}
 
 export default function Dashboard() {
   const { profile, client } = useAuth()
@@ -19,10 +15,7 @@ export default function Dashboard() {
   const modules = activeClient?.modules || {}
   const term = getTerminology(activeClient)
 
-  const hasPdv = modules.pdv === true
-  const hasStock = modules.estoque === true
   const hasCrm = modules.crm === true
-  const hasFinance = modules.financeiro === true
   const hasIa = modules.ia_agent === true
 
   const [loading, setLoading] = useState(true)
@@ -30,9 +23,6 @@ export default function Dashboard() {
     contacts: 0,
     campaigns: 0,
     messagesToday: 0,
-    salesToday: 0,
-    salesCount: 0,
-    lowStock: 0,
   })
 
   useEffect(() => {
@@ -52,41 +42,11 @@ export default function Dashboard() {
           supabase.from('inbound_messages').select('id', { count: 'exact', head: true }).eq('client_id', clientId).gte('created_at', todayIso),
         ])
 
-        let salesToday = 0
-        let salesCount = 0
-        if (hasPdv) {
-          const { data: opps } = await supabase
-            .from('opportunities')
-            .select('id, opportunity_payments (amount)')
-            .eq('client_id', clientId)
-            .eq('stage', 'Ganho')
-            .gte('closed_at', todayIso)
-          salesCount = (opps || []).length
-          salesToday = (opps || []).reduce(
-            (acc, o) => acc + (o.opportunity_payments || []).reduce((s, p) => s + Number(p.amount || 0), 0),
-            0
-          )
-        }
-
-        let lowStock = 0
-        if (hasStock) {
-          const { data: prods } = await supabase
-            .from('products')
-            .select('id, stock_quantity, min_stock')
-            .eq('client_id', clientId)
-          lowStock = (prods || []).filter(
-            (p) => Number(p.stock_quantity || 0) <= Number(p.min_stock || 3)
-          ).length
-        }
-
         if (active) {
           setStats({
             contacts: contactsRes.count || 0,
             campaigns: campaignsRes.count || 0,
             messagesToday: inboundRes.count || 0,
-            salesToday,
-            salesCount,
-            lowStock,
           })
         }
       } finally {
@@ -96,7 +56,7 @@ export default function Dashboard() {
 
     load()
     return () => { active = false }
-  }, [clientId, hasPdv, hasStock])
+  }, [clientId])
 
   const kpis = [
     {
@@ -113,46 +73,21 @@ export default function Dashboard() {
       icon: MessageCircle,
       to: '/conversations',
     },
-    ...(hasPdv
-      ? [
-          {
-            label: 'Vendas hoje',
-            value: money(stats.salesToday),
-            sub: `${stats.salesCount} venda(s) concluída(s)`,
-            icon: TrendingUp,
-            to: '/pdv',
-          },
-        ]
-      : [
-          {
-            label: 'Campanhas',
-            value: stats.campaigns.toLocaleString('pt-BR'),
-            sub: 'criadas no sistema',
-            icon: Megaphone,
-            to: '/campaigns',
-          },
-        ]),
-    ...(hasStock
-      ? [
-          {
-            label: 'Estoque baixo',
-            value: String(stats.lowStock),
-            sub: `${term.items.toLowerCase()} em atenção`,
-            icon: AlertTriangle,
-            to: '/stock',
-          },
-        ]
-      : []),
+    {
+      label: 'Campanhas',
+      value: stats.campaigns.toLocaleString('pt-BR'),
+      sub: 'criadas no sistema',
+      icon: Megaphone,
+      to: '/campaigns',
+    },
   ]
 
   const quickActions = [
     { label: 'Nova Campanha', desc: 'Enviar mensagem no WhatsApp', to: '/campaigns/new', icon: Megaphone, primary: true },
     { label: `Novo ${term.customer}`, desc: 'Adicionar na sua base', to: '/contacts', icon: Plus },
     { label: 'Abrir Conversas', desc: 'Responder clientes agora', to: '/conversations', icon: MessageCircle },
-    ...(hasPdv ? [{ label: 'Abrir PDV', desc: 'Registrar venda no balcão', to: '/pdv', icon: ShoppingCart }] : []),
     ...(hasCrm ? [{ label: term.deals, desc: 'Ver funil de vendas', to: '/pipeline', icon: TrendingUp }] : []),
-    ...(hasFinance ? [{ label: 'Financeiro', desc: 'Contas a pagar e receber', to: '/financeiro', icon: Landmark }] : []),
-    ...(hasStock ? [{ label: `${term.items} & Estoque`, desc: 'Gerenciar catálogo local', to: '/stock', icon: Package }] : []),
+    { label: 'Aniversários', desc: 'Disparar mensagem de aniversário', to: '/birthdays', icon: Cake },
     ...(hasIa ? [{ label: 'Agente de IA', desc: 'Configurar atendimento 24h', to: '/ai-agent', icon: Bot }] : []),
   ]
 
@@ -170,11 +105,11 @@ export default function Dashboard() {
         </div>
 
         <Link
-          to={hasPdv ? '/pdv' : '/campaigns/new'}
+          to="/campaigns/new"
           className="btn-press inline-flex items-center justify-center gap-2 bg-accent hover:bg-accent-dim text-on-accent text-sm font-display font-semibold px-4 py-2.5 rounded-xl shadow-xs"
         >
           <Plus size={16} />
-          <span>{hasPdv ? 'Nova Venda (PDV)' : 'Nova Campanha'}</span>
+          <span>Nova Campanha</span>
         </Link>
       </div>
 

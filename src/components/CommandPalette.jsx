@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Search, LayoutDashboard, Users, Megaphone, MessageCircle,
-  ShoppingCart, Wallet, Landmark, Package, Bot, Settings,
+  Bot, Settings,
   BarChart2, GitBranch, X
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
@@ -37,10 +37,6 @@ export default function CommandPalette({ open, onClose }) {
       { to: '/dashboard', label: 'Início', group: 'Geral', icon: LayoutDashboard },
       { to: '/contacts', label: term.customers, group: 'Clientes', icon: Users },
       { to: '/pipeline', label: term.deals, group: 'Vendas', icon: GitBranch, module: 'crm' },
-      { to: '/pdv', label: 'PDV (Vendas)', group: 'Vendas', icon: ShoppingCart, module: 'pdv' },
-      { to: '/caixa', label: 'Caixa', group: 'Vendas', icon: Wallet, module: 'pdv' },
-      { to: '/financeiro', label: 'Financeiro', group: 'Gestão', icon: Landmark, module: 'financeiro' },
-      { to: '/stock', label: `${term.items} & Estoque`, group: 'Gestão', icon: Package, module: 'estoque' },
       { to: '/conversations', label: 'Conversas WhatsApp', group: 'WhatsApp', icon: MessageCircle },
       { to: '/campaigns', label: 'Campanhas', group: 'WhatsApp', icon: Megaphone },
       { to: '/campaigns/new', label: 'Nova Campanha WhatsApp', group: 'Ação Rápida', icon: Megaphone },

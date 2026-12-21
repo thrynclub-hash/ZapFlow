@@ -31,15 +31,11 @@ const Reports = lazy(() => import('./pages/Reports'))
 const Creatives = lazy(() => import('./pages/Creatives'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Onboarding = lazy(() => import('./pages/Onboarding'))
-const Stock = lazy(() => import('./pages/Stock'))
 const Pipeline = lazy(() => import('./pages/Pipeline'))
-const Opportunities = lazy(() => import('./pages/Opportunities'))
-const Pdv = lazy(() => import('./pages/Pdv'))
-const Caixa = lazy(() => import('./pages/Caixa'))
-const CarneLeao = lazy(() => import('./pages/CarneLeao'))
-const Financeiro = lazy(() => import('./pages/Financeiro'))
-const MarketplaceOrders = lazy(() => import('./pages/MarketplaceOrders'))
-const Suppliers = lazy(() => import('./pages/Suppliers'))
+// ZapArte (fase 1, 2026-12-21): ERP removido do produto — Pdv, Caixa,
+// Stock, Financeiro, Suppliers, MarketplaceOrders, CarneLeao e
+// Opportunities saíram das rotas. O código continua no histórico do git
+// (branch main) caso algum cliente precise no futuro.
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'))
 const AdminClients = lazy(() => import('./pages/admin/AdminClients'))
 const AdminPricing = lazy(() => import('./pages/admin/AdminPricing'))
@@ -105,14 +101,6 @@ export default function App() {
           <Route path="campaigns/new" element={<NewCampaign />} />
           <Route path="birthdays" element={<Birthdays />} />
           <Route path="pipeline" element={<Pipeline />} />
-          <Route path="negocios" element={<Opportunities />} />
-          <Route path="pdv" element={<Pdv />} />
-          <Route path="caixa" element={<Caixa />} />
-          <Route path="carne-leao" element={<CarneLeao />} />
-          <Route path="financeiro" element={<Financeiro />} />
-          <Route path="marketplace" element={<MarketplaceOrders />} />
-          <Route path="fornecedores" element={<Suppliers />} />
-          <Route path="stock" element={<Stock />} />
           <Route path="conversations" element={<Conversations />} />
           <Route path="ai-agent" element={<AiAgentStudio />} />
           <Route path="creatives" element={<Creatives />} />
