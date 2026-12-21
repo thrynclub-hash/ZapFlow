@@ -445,6 +445,11 @@ Deno.serve(async (req: Request) => {
     // modules={} default) seguem exatamente como sempre seguiram.
     const { data: clientRow } = await supabase.from("clients").select("modules").eq("id", number.client_id).single();
     if (clientRow?.modules?.ia_agent === true) {
+      // Pausa da IA neste contato (intervenção humana pelo Conversas):
+      // não chama o modelo; a conversa fica pro atendimento manual.
+      if (contact.ai_paused_until && new Date(contact.ai_paused_until) > new Date()) {
+        return new Response(JSON.stringify({ ok: true, logged: true, contact_matched: true, handled_by: "ia_paused" }), { headers: { "Content-Type": "application/json" } });
+      }
       const aiRes = await fetch(`${supabaseUrl}/functions/v1/ai-agent`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${serviceRoleKey}` },

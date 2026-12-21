@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, Megaphone, CheckCircle, Clock, XCircle, Loader, Send, CalendarClock, Image as ImageIcon, Eye, Pencil, Trash2, X, MessageCircle, Clock3, PauseCircle, PlayCircle } from 'lucide-react'
+import { Plus, Megaphone, CheckCircle, Clock, XCircle, Loader, Send, CalendarClock, Image as ImageIcon, Eye, Pencil, Trash2, X, MessageCircle, Clock3, PauseCircle, PlayCircle, RefreshCw } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import Modal from '../components/Modal'
@@ -86,6 +86,129 @@ function sortCampaigns(list) {
     if (fa !== fb) return fa - fb
     return new Date(a.created_at) - new Date(b.created_at)
   })
+}
+
+// Leads parados (padrão ZapGPT): quem falou há 3+ dias e ninguém respondeu
+// desde então. Nada sai sozinho — botão aprova um a um, com o mesmo
+// send-message (servidor, token nunca no navegador) e limite do número.
+function LeadsParados({ clientId }) {
+  const [leads, setLeads] = useState([])
+  const [loadingLeads, setLoadingLeads] = useState(true)
+  const [numberId, setNumberId] = useState('')
+  const [sendingId, setSendingId] = useState(null)
+
+  useEffect(() => { if (clientId) load() }, [clientId])
+
+  async function load() {
+    setLoadingLeads(true)
+    try {
+      const cutoff = new Date(Date.now() - 3 * 86400000)
+      const [{ data: nums }, { data: inbounds }] = await Promise.all([
+        supabase.from('client_numbers').select('id').eq('client_id', clientId).eq('active', true).limit(1),
+        supabase.from('inbound_messages').select('id, contact_id, phone, message, received_at, status').eq('client_id', clientId).order('received_at', { ascending: false }).limit(500),
+      ])
+      setNumberId(nums?.[0]?.id || '')
+
+      const latest = new Map()
+      for (const m of inbounds || []) {
+        if (!m.contact_id || latest.has(m.contact_id)) continue
+        latest.set(m.contact_id, m)
+      }
+      const candidates = [...latest.values()].filter(m => new Date(m.received_at) < cutoff && m.status !== 'ignorado')
+      if (!candidates.length) { setLeads([]); return }
+
+      const ids = candidates.map(m => m.contact_id)
+      const [{ data: contacts }, { data: sentLogs }] = await Promise.all([
+        supabase.from('contacts').select('id, name, phone, status').in('id', ids),
+        supabase.from('message_logs').select('contact_id, sent_at').eq('client_id', clientId).eq('status', 'sent').in('contact_id', ids),
+      ])
+      const contactById = new Map((contacts || []).map(c => [c.id, c]))
+      const result = []
+      for (const m of candidates) {
+        const c = contactById.get(m.contact_id)
+        if (!c || (c.status && c.status !== 'Ativo')) continue
+        const lastTs = new Date(m.received_at).getTime()
+        const repliedAfter = (sentLogs || []).some(l => l.contact_id === m.contact_id && new Date(l.sent_at).getTime() > lastTs)
+        if (repliedAfter) continue
+        result.push({
+          ...m,
+          contactName: c.name,
+          contactPhone: c.phone || m.phone,
+          days: Math.floor((Date.now() - lastTs) / 86400000),
+        })
+      }
+      result.sort((a, b) => new Date(a.received_at) - new Date(b.received_at))
+      setLeads(result.slice(0, 20))
+    } catch (e) {
+      console.error('Leads parados:', e)
+    } finally {
+      setLoadingLeads(false)
+    }
+  }
+
+  async function approve(lead) {
+    if (!numberId) return alert('Nenhum número ativo configurado para enviar.')
+    if (!confirm(`Enviar lembrete de retomada para ${lead.contactName || lead.contactPhone}?`)) return
+    setSendingId(lead.id)
+    const firstName = (lead.contactName || '').split(' ')[0]
+    const message = `Olá, ${firstName}! Passando rapidinho pra saber se ainda precisa de ajuda. Podemos te atender por aqui mesmo.`
+    const { data, error } = await supabase.functions.invoke('send-message', {
+      body: { number_id: numberId, phone: lead.contactPhone, message, contact_id: lead.contact_id },
+    })
+    setSendingId(null)
+    if (error || data?.error) {
+      alert('Não consegui enviar: ' + (data?.error || error?.message || 'erro desconhecido'))
+      return
+    }
+    await supabase.from('inbound_messages').update({ status: 'resolvido' }).eq('id', lead.id)
+    setLeads(ls => ls.filter(l => l.id !== lead.id))
+  }
+
+  if (loadingLeads) return null
+
+  return (
+    <div className="bg-gold/5 border border-gold/25 rounded-2xl p-5 space-y-3">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <h2 className="font-display font-bold text-base text-ink flex items-center gap-2">
+            <Clock3 size={17} className="text-gold" /> Leads parados
+            <span className="text-[11px] font-bold bg-surface text-muted px-2 py-0.5 rounded-full tabular-nums">{leads.length}</span>
+          </h2>
+          <p className="text-xs text-muted font-body mt-0.5">
+            Falaram com você há 3+ dias e ninguém respondeu desde então. Nada sai sem a sua aprovação — um a um.
+          </p>
+        </div>
+        <button onClick={load} className="text-xs font-body text-muted hover:text-ink flex items-center gap-1">
+          <RefreshCw size={12} /> Atualizar
+        </button>
+      </div>
+
+      {leads.length === 0 ? (
+        <p className="text-sm font-body text-muted">Ninguém parado agora. Suas conversas estão em dia.</p>
+      ) : (
+        <div className="space-y-2">
+          {leads.map(lead => (
+            <div key={lead.id} className="flex items-center gap-3 bg-card border border-border rounded-xl px-3.5 py-3 flex-wrap sm:flex-nowrap">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-display font-semibold text-ink truncate">
+                  {lead.contactName || lead.contactPhone}
+                  <span className="text-[11px] font-body font-medium text-gold ml-2">há {lead.days} dia(s) sem resposta</span>
+                </p>
+                {lead.message && <p className="text-xs font-body text-muted italic truncate">“{lead.message}”</p>}
+              </div>
+              <button
+                onClick={() => approve(lead)}
+                disabled={sendingId === lead.id}
+                className="btn-press shrink-0 flex items-center gap-1.5 bg-accent hover:bg-accent-dim disabled:opacity-50 text-on-accent px-3.5 py-2 rounded-lg text-xs font-display font-bold transition-colors"
+              >
+                <Send size={12} /> {sendingId === lead.id ? 'Enviando…' : 'Enviar lembrete'}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
 }
 
 export default function Campaigns() {
@@ -361,6 +484,8 @@ export default function Campaigns() {
           <Plus size={14} /> Novo Disparo
         </Link>
       </div>
+
+      <LeadsParados clientId={clientId} />
 
       {loading ? (
         <div className="flex justify-center py-20"><div className="w-6 h-6 border-2 border-accent border-t-transparent rounded-full animate-spin" /></div>

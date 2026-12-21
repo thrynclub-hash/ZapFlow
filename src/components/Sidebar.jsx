@@ -166,9 +166,7 @@ export default function Sidebar({
         {/* Logo ZapArte (centrada, como no painel de referência) */}
         <div className="px-4 h-16 flex items-center justify-between border-b border-border">
           <div className="min-w-0 flex items-center gap-2.5">
-            <div className="w-9 h-9 bg-accent rounded-xl flex items-center justify-center shrink-0 shadow-xs">
-              <Zap size={18} className="text-on-accent" fill="currentColor" />
-            </div>
+            <img src="/zap.svg" alt="ZapArte" className="w-9 h-9 rounded-xl shrink-0 shadow-xs" />
             {!collapsed && (
               <div className="min-w-0">
                 <span className="font-display font-bold text-ink text-base truncate block leading-tight">

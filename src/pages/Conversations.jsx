@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 import {
   MessageCircle, Search, Send, Bot, UserCheck, CheckCircle2, QrCode,
   Image as ImageIcon, Phone, Tag, Clock, ArrowRight, ShieldCheck,
-  Package, MoreVertical, X, Sparkles, AlertCircle, ShoppingCart
+  Package, MoreVertical, X, Sparkles, AlertCircle, ShoppingCart, Pause
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
@@ -90,6 +90,7 @@ export default function Conversations() {
             tags: c.tags || [],
             lifecycleStage: c.lifecycle_stage,
             status: c.status,
+            aiPausedUntil: c.ai_paused_until || null,
           }
         })
         .filter(Boolean)
@@ -226,6 +227,21 @@ export default function Conversations() {
   }
 
   const selectedContact = conversations.find(c => c.id === selectedId) || conversations[0]
+  const aiPaused = !!(selectedContact?.aiPausedUntil && new Date(selectedContact.aiPausedUntil) > new Date())
+
+  // Pausa da IA neste contato por 24h (intervenção humana, padrão ZapGPT):
+  // o zapi-webhook confere ai_paused_until antes de chamar o ai-agent.
+  async function toggleAiPause(contact) {
+    if (!contact?.id) return
+    const isPaused = contact.aiPausedUntil && new Date(contact.aiPausedUntil) > new Date()
+    const until = isPaused ? null : new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+    setConversations(cs => cs.map(c => c.id === contact.id ? { ...c, aiPausedUntil: until } : c))
+    const { error } = await supabase.from('contacts').update({ ai_paused_until: until }).eq('id', contact.id)
+    if (error) {
+      alert('Não consegui ' + (isPaused ? 'reativar' : 'pausar') + ' a IA: ' + error.message + ' (o SQL 0038 já foi rodado no Supabase?)')
+      init()
+    }
+  }
 
   const filteredConversations = conversations.filter(c => {
     if (search.trim() && !c.name.toLowerCase().includes(search.toLowerCase()) && !c.phone.includes(search)) {
@@ -323,6 +339,13 @@ export default function Conversations() {
                           </span>
                         </div>
                       )}
+                      {c.aiPausedUntil && new Date(c.aiPausedUntil) > new Date() && (
+                        <div className="mt-1.5">
+                          <span className="inline-flex items-center gap-1 text-[9px] font-mono px-1.5 py-0.5 rounded bg-gold/10 border border-gold/20 text-gold font-semibold">
+                            IA pausada
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </button>
                 )
@@ -347,6 +370,14 @@ export default function Conversations() {
                   <span className="text-[10px] text-muted font-mono">{selectedContact.phone}</span>
                 </div>
               </div>
+
+              <button
+                onClick={() => toggleAiPause(selectedContact)}
+                title={aiPaused ? 'Reativar a IA nesta conversa' : 'Pausar a IA por 24h nesta conversa (você assume)'}
+                className={`btn-press flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-body font-semibold border transition-colors ${aiPaused ? 'bg-gold/10 border-gold/30 text-gold' : 'bg-card border-border text-muted hover:text-accent hover:border-accent/40'}`}
+              >
+                {aiPaused ? <><Bot size={12} /> IA pausada — Reativar</> : <><Pause size={12} /> Pausar IA 24h</>}
+              </button>
 
             </div>
           )}

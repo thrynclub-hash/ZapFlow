@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 292 80" fill="none">
+  <!-- ZapArte lockup: ícone (raio em balão arredondado, azul elétrico Marusso) + wordmark -->
+  <rect x="4" y="12" width="56" height="56" rx="14" fill="#0029E9"/>
+  <path d="M17.5 6L9 18h6l-1.5 8L23 14h-6l0.5-8z" fill="#F7F5F1" transform="translate(18 17) scale(1.45)"/>
+  <text x="76" y="53" font-family="Fraunces, Georgia, 'Times New Roman', serif" font-size="36" font-weight="700" fill="#211D15">ZapArte</text>
+</svg>
