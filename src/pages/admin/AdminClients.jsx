@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Plus, Edit2, Building2, Copy, Check, RefreshCw, Trash2, KeyRound, PackagePlus, X, CalendarCheck, Blocks, Plug } from 'lucide-react'
+import { Plus, Edit2, Building2, Copy, Check, RefreshCw, Trash2, KeyRound, PackagePlus, X, CalendarCheck, Blocks } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import Modal from '../../components/Modal'
 import { useAuth } from '../../contexts/AuthContext'
@@ -37,7 +37,6 @@ export default function AdminClients() {
   const [provisioning, setProvisioning] = useState(null) // id do cliente sendo provisionado
   const [addonsClient, setAddonsClient] = useState(null) // cliente com o painel de add-ons aberto
   const [modulesClient, setModulesClient] = useState(null) // cliente com o painel de módulos aberto
-  const [integrationsClient, setIntegrationsClient] = useState(null) // cliente com o painel de integrações (ERP) aberto
   const [form, setForm] = useState({ name: '', plan: 'Basic', segment: 'Alimentação', vertical: '', item_noun: 'Produto', status: 'active', access_key: '', plan_next_charge_at: '', plan_billing_cycle_days: 30 })
 
   useEffect(() => { fetchClients() }, [])
@@ -223,13 +222,9 @@ export default function AdminClients() {
                       className="text-muted hover:text-accent transition-colors p-1">
                       <PackagePlus size={14} />
                     </button>
-                    <button onClick={() => setModulesClient(c)} title="Módulos: CRM (Pipeline), Estoque (ERP), Agente de IA"
+                    <button onClick={() => setModulesClient(c)} title="Módulos: CRM (Pipeline) e Agente de IA"
                       className="text-muted hover:text-accent transition-colors p-1">
                       <Blocks size={14} />
-                    </button>
-                    <button onClick={() => setIntegrationsClient(c)} title="Integrações (ERP/marketplace) — nunca visível pro cliente final"
-                      className="text-muted hover:text-accent transition-colors p-1">
-                      <Plug size={14} />
                     </button>
                     <button onClick={() => openEdit(c)} className="text-muted hover:text-white transition-colors p-1"><Edit2 size={14} /></button>
                     <button onClick={() => handleDelete(c)} className="text-muted hover:text-red-400 transition-colors p-1"><Trash2 size={14} /></button>
@@ -257,7 +252,7 @@ export default function AdminClients() {
                   <p className="text-[11px] text-muted font-body -mt-2.5">Vira contexto do Agente de IA — ex: "loja de roupa feminina", "clínica odontológica", "barbearia masculina".</p>
                 </div>
                 <div>
-                  <F label="Como chama cada item no Estoque" value={form.item_noun} onChange={v => setForm(f => ({ ...f, item_noun: v }))} />
+                  <F label="Como chama cada item" value={form.item_noun} onChange={v => setForm(f => ({ ...f, item_noun: v }))} />
                   <p className="text-[11px] text-muted font-body -mt-2.5">Ex: "Peça" (roupa), "Doce"/"Bolo" (confeitaria), "Produto" (genérico, padrão).</p>
                 </div>
                 <Sel label="Status" value={form.status} onChange={v => setForm(f => ({ ...f, status: v }))} options={['active', 'inactive']} labels={['Ativo', 'Inativo']} />
@@ -298,8 +293,6 @@ export default function AdminClients() {
       {addonsClient && <AddonsModal client={addonsClient} onClose={() => setAddonsClient(null)} />}
 
       {modulesClient && <ModulesModal client={modulesClient} onClose={() => setModulesClient(null)} onSaved={fetchClients} />}
-
-      {integrationsClient && <IntegrationsModal client={integrationsClient} onClose={() => setIntegrationsClient(null)} />}
 
       {showKey && (
         <Modal>
@@ -442,10 +435,7 @@ function AddonsModal({ client, onClose }) {
 // via SQL direto; aqui fica self-service pra qualquer cliente novo.
 const MODULE_OPTIONS = [
   { key: 'crm', label: 'CRM (Pipeline)', desc: 'Kanban de funil de vendas/relacionamento' },
-  { key: 'estoque', label: 'Estoque (ERP)', desc: 'Catálogo e estoque em tempo real via Bling' },
-  { key: 'pdv', label: 'PDV + Caixa', desc: 'Venda de balcão, abertura/fechamento de caixa, sangria/suprimento' },
   { key: 'ia_agent', label: 'Agente de IA', desc: 'Resposta automática por IA nas conversas' },
-  { key: 'financeiro', label: 'Financeiro', desc: 'Contas a pagar e a receber, além das vendas do PDV' },
 ]
 
 function ModulesModal({ client, onClose, onSaved }) {
@@ -483,310 +473,6 @@ function ModulesModal({ client, onClose, onSaved }) {
           className="w-full bg-accent hover:bg-accent-dim disabled:opacity-50 text-bg py-3 rounded-lg text-sm font-display font-bold transition-colors">
           {saving ? 'Salvando...' : 'Salvar módulos'}
         </button>
-      </div>
-    </Modal>
-  )
-}
-
-// Integrações de ERP/marketplace (2026-11-09): isso NUNCA aparece pro
-// cliente final — nem o nome do provedor (Bling etc), só os resultados
-// já dentro do ZapFlow (estoque, nota, etc). Quem integra é o admin, aqui,
-// em nome do cliente — orientando por telefone/WhatsApp se o próprio
-// cliente já usa um ERP, ou criando uma conta nova se não usa nenhum.
-const PROVIDERS = [
-  { key: 'bling', label: 'Bling', recommended: true, desc: 'ERP recomendado — emissão de nota, estoque, integração automática com Mercado Livre/Shopee/etc.' },
-]
-
-function IntegrationsModal({ client, onClose }) {
-  const [channel, setChannel] = useState(null) // null = carregando, false = nenhuma, {} = conectada
-  const [connecting, setConnecting] = useState(false)
-
-  // Frenet (frete/etiqueta) — não é OAuth, é token manual do lojista.
-  // Não exige CNPJ (diferente de nota fiscal): qualquer cliente pode ter.
-  const [shipAccount, setShipAccount] = useState(null) // null = carregando, false = nenhuma, {} = configurada
-  const [shipCep, setShipCep] = useState('')
-  const [shipToken, setShipToken] = useState('')
-  const [savingShip, setSavingShip] = useState(false)
-
-  // Mercado Livre — OAuth igual Bling, mas o vínculo produto↔anúncio é
-  // manual por item (o ML não tem um "código do produto" universal, cada
-  // anúncio é um item_id próprio) — ver LinkMlProductsModal abaixo.
-  const [mlChannel, setMlChannel] = useState(null)
-  const [connectingMl, setConnectingMl] = useState(false)
-  const [linkingMl, setLinkingMl] = useState(false)
-
-  useEffect(() => { fetchChannel(); fetchShipAccount(); fetchMlChannel() }, [])
-
-  async function fetchMlChannel() {
-    const { data } = await supabase.from('marketplace_channels').select('id, platform, active').eq('client_id', client.id).eq('platform', 'mercadolivre').maybeSingle()
-    setMlChannel(data || false)
-  }
-
-  async function connectMl() {
-    setConnectingMl(true)
-    try {
-      const { data, error } = await supabase.functions.invoke('ml-oauth-start', { body: { client_id: client.id } })
-      if (error || !data?.ok) { alert('Erro ao iniciar conexão: ' + (data?.error || error.message)); return }
-      window.open(data.url, '_blank', 'noopener')
-    } catch (e) {
-      alert('Erro ao iniciar conexão: ' + e.message)
-    } finally {
-      setConnectingMl(false)
-    }
-  }
-
-  async function disconnectMl() {
-    if (!confirm('Desconectar o Mercado Livre deste cliente? O sync automático para até reconectar.')) return
-    await supabase.from('marketplace_channels').update({ active: false }).eq('id', mlChannel.id)
-    fetchMlChannel()
-  }
-
-  async function fetchChannel() {
-    const { data } = await supabase.from('marketplace_channels').select('id, platform, active').eq('client_id', client.id).eq('platform', 'bling').maybeSingle()
-    setChannel(data || false)
-  }
-
-  async function fetchShipAccount() {
-    const { data } = await supabase.from('shipping_accounts').select('id, origin_cep, active').eq('client_id', client.id).maybeSingle()
-    setShipAccount(data || false)
-    if (data) setShipCep(data.origin_cep || '')
-  }
-
-  async function saveShipAccount() {
-    if (!shipCep.trim() || !shipToken.trim()) return alert('CEP de origem e token Frenet são obrigatórios.')
-    setSavingShip(true)
-    try {
-      const { error } = await supabase.from('shipping_accounts').upsert({
-        client_id: client.id,
-        origin_cep: shipCep.trim().replace(/\D/g, ''),
-        origin_name: client.name,
-        frenet_token: shipToken.trim(),
-        active: true,
-      }, { onConflict: 'client_id' })
-      if (error) throw error
-      setShipToken('')
-      fetchShipAccount()
-    } catch (e) {
-      alert('Erro ao salvar: ' + e.message)
-    } finally {
-      setSavingShip(false)
-    }
-  }
-
-  async function disconnectShip() {
-    if (!confirm('Desconectar o frete deste cliente? Etiqueta de envio para de funcionar até reconectar.')) return
-    await supabase.from('shipping_accounts').update({ active: false }).eq('id', shipAccount.id)
-    fetchShipAccount()
-  }
-
-  async function connect() {
-    setConnecting(true)
-    try {
-      const { data, error } = await supabase.functions.invoke('bling-oauth-start', { body: { client_id: client.id } })
-      if (error || !data?.ok) { alert('Erro ao iniciar conexão: ' + (data?.error || error.message)); return }
-      window.open(data.url, '_blank', 'noopener')
-    } catch (e) {
-      alert('Erro ao iniciar conexão: ' + e.message)
-    } finally {
-      setConnecting(false)
-    }
-  }
-
-  async function disconnect() {
-    if (!confirm('Desconectar o ERP deste cliente? O Estoque para de funcionar até reconectar.')) return
-    await supabase.from('marketplace_channels').update({ active: false }).eq('id', channel.id)
-    fetchChannel()
-  }
-
-  return (
-    <Modal>
-      <div className="bg-card border border-border rounded-2xl p-6 w-full max-w-lg animate-fadein space-y-5">
-        <div className="flex items-center justify-between">
-          <h3 className="font-display font-bold text-xl text-white">Integrações de {client.name}</h3>
-          <button onClick={onClose} className="text-muted hover:text-white"><X size={20} /></button>
-        </div>
-        <p className="text-muted text-xs font-body">O cliente nunca vê o nome do provedor — ele só usa o ZapFlow normalmente (Estoque, Nota, etc) e por trás a gente busca no ERP certo.</p>
-
-        <div className="bg-surface border border-border rounded-xl p-4 space-y-3">
-          <p className="text-xs text-muted font-body uppercase tracking-wide">Passo a passo</p>
-          <ol className="text-sm text-white font-body space-y-1.5 list-decimal list-inside">
-            <li>Pergunte ao cliente se ele já usa algum ERP (Bling, Tiny, Omie...). Se não usar nenhum, crie uma conta Bling grátis pra ele.</li>
-            <li>Peça pra ele (ou faça por ele, com acesso) logar na conta Bling.</li>
-            <li>Clique em "Conectar Bling" abaixo — abre a tela de autorização do Bling numa aba nova.</li>
-            <li>Aprove o acesso na conta Bling logada. A aba fecha sozinha e a conexão aparece aqui.</li>
-          </ol>
-        </div>
-
-        {PROVIDERS.map(p => (
-          <div key={p.key} className="bg-surface border border-border rounded-xl p-4 flex items-center justify-between gap-4">
-            <div>
-              <p className="text-sm text-white font-body font-medium flex items-center gap-2">
-                {p.label}
-                {p.recommended && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-accent/10 text-accent">recomendado</span>}
-              </p>
-              <p className="text-xs text-muted font-body mt-0.5">{p.desc}</p>
-            </div>
-            {channel === null ? (
-              <div className="w-5 h-5 border-2 border-accent border-t-transparent rounded-full animate-spin shrink-0" />
-            ) : channel && channel.active ? (
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="flex items-center gap-1 text-green-400 text-xs font-body"><Check size={14} /> Conectado</span>
-                <button onClick={disconnect} className="text-xs text-muted hover:text-red-400 font-body">Desconectar</button>
-              </div>
-            ) : (
-              <button onClick={connect} disabled={connecting}
-                className="shrink-0 bg-accent hover:bg-accent-dim disabled:opacity-50 text-bg px-4 py-2 rounded-lg text-xs font-display font-bold transition-colors">
-                {connecting ? 'Abrindo...' : 'Conectar Bling'}
-              </button>
-            )}
-          </div>
-        ))}
-
-        <div className="border-t border-border pt-5 space-y-3">
-          <div>
-            <p className="text-sm text-white font-body font-medium flex items-center gap-2">
-              Frenet (Frete / Etiqueta de Envio)
-              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400">não exige CNPJ</span>
-            </p>
-            <p className="text-xs text-muted font-body mt-0.5">Cotação de frete e etiqueta direto no ZapFlow (PDV / Oportunidades). Funciona mesmo pro cliente sem CNPJ — frete é logística, não fiscal.</p>
-          </div>
-
-          {shipAccount === null ? (
-            <div className="w-5 h-5 border-2 border-accent border-t-transparent rounded-full animate-spin" />
-          ) : shipAccount && shipAccount.active ? (
-            <div className="bg-surface border border-border rounded-xl p-4 flex items-center justify-between gap-4">
-              <div className="text-xs text-muted font-body">
-                <span className="flex items-center gap-1 text-green-400"><Check size={14} /> Configurado</span>
-                <span>CEP de origem: {shipAccount.origin_cep}</span>
-              </div>
-              <button onClick={disconnectShip} className="text-xs text-muted hover:text-red-400 font-body shrink-0">Desconectar</button>
-            </div>
-          ) : (
-            <div className="bg-surface border border-border rounded-xl p-4 space-y-3">
-              <F label="CEP de origem (de onde sai o pacote)" value={shipCep} onChange={setShipCep} required />
-              <F label="Token Frenet do cliente (Dados Cadastrais > Chaves de Acesso, no painel dele)" value={shipToken} onChange={setShipToken} required />
-              <button onClick={saveShipAccount} disabled={savingShip}
-                className="w-full bg-accent hover:bg-accent-dim disabled:opacity-50 text-bg py-2.5 rounded-lg text-xs font-display font-bold transition-colors">
-                {savingShip ? 'Salvando...' : 'Salvar Frenet'}
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div className="border-t border-border pt-5 space-y-3">
-          <div>
-            <p className="text-sm text-white font-body font-medium">Mercado Livre</p>
-            <p className="text-xs text-muted font-body mt-0.5">Sincroniza estoque e preço automaticamente dos anúncios já publicados. O cliente nunca sai do ZapFlow.</p>
-          </div>
-
-          {mlChannel === null ? (
-            <div className="w-5 h-5 border-2 border-accent border-t-transparent rounded-full animate-spin" />
-          ) : mlChannel && mlChannel.active ? (
-            <div className="bg-surface border border-border rounded-xl p-4 flex items-center justify-between gap-4">
-              <span className="flex items-center gap-1 text-green-400 text-xs font-body"><Check size={14} /> Conectado</span>
-              <div className="flex items-center gap-3 shrink-0">
-                <button onClick={() => setLinkingMl(true)} className="text-xs text-accent hover:underline font-body">Vincular Produtos</button>
-                <button onClick={disconnectMl} className="text-xs text-muted hover:text-red-400 font-body">Desconectar</button>
-              </div>
-            </div>
-          ) : (
-            <button onClick={connectMl} disabled={connectingMl}
-              className="shrink-0 bg-accent hover:bg-accent-dim disabled:opacity-50 text-bg px-4 py-2 rounded-lg text-xs font-display font-bold transition-colors">
-              {connectingMl ? 'Abrindo...' : 'Conectar Mercado Livre'}
-            </button>
-          )}
-        </div>
-      </div>
-
-      {linkingMl && <LinkMlProductsModal client={client} onClose={() => setLinkingMl(false)} />}
-    </Modal>
-  )
-}
-
-// Vínculo produto local ↔ anúncio Mercado Livre (necessário pro sync
-// automático saber qual item_id atualizar). O ML não tem código universal
-// de produto — cada anúncio ativo é listado de verdade via ml-items e o
-// admin escolhe qual corresponde a qual produto do catálogo.
-function LinkMlProductsModal({ client, onClose }) {
-  const [products, setProducts] = useState([])
-  const [mlItems, setMlItems] = useState([])
-  const [links, setLinks] = useState({}) // product_id -> external_id já vinculado
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(null) // product_id em gravação
-
-  useEffect(() => { load() }, [])
-
-  async function load() {
-    setLoading(true)
-    const [{ data: prods }, { data: existingLinks }, itemsRes] = await Promise.all([
-      supabase.from('products').select('id, name, sku').eq('client_id', client.id).eq('active', true).order('name'),
-      supabase.from('product_channel_links').select('product_id, external_id, channel:marketplace_channels!inner(platform, client_id)').eq('channel.client_id', client.id).eq('channel.platform', 'mercadolivre'),
-      supabase.functions.invoke('ml-items', { body: { client_id: client.id } }),
-    ])
-    setProducts(prods || [])
-    const linkMap = {}
-    for (const l of existingLinks || []) linkMap[l.product_id] = l.external_id
-    setLinks(linkMap)
-    if (itemsRes.data?.ok) setMlItems(itemsRes.data.items || [])
-    else if (itemsRes.data?.error) alert('Erro ao buscar anúncios: ' + itemsRes.data.error)
-    setLoading(false)
-  }
-
-  async function setLink(productId, externalId) {
-    setSaving(productId)
-    try {
-      const { data: channel } = await supabase.from('marketplace_channels').select('id').eq('client_id', client.id).eq('platform', 'mercadolivre').single()
-      if (!externalId) {
-        await supabase.from('product_channel_links').delete().eq('product_id', productId).eq('channel_id', channel.id)
-      } else {
-        await supabase.from('product_channel_links').upsert({ product_id: productId, channel_id: channel.id, external_id: externalId, sync_status: 'pending' }, { onConflict: 'product_id,channel_id' })
-      }
-      setLinks(prev => ({ ...prev, [productId]: externalId || undefined }))
-    } catch (e) {
-      alert('Erro ao vincular: ' + e.message)
-    } finally {
-      setSaving(null)
-    }
-  }
-
-  return (
-    <Modal>
-      <div className="bg-card border border-border rounded-2xl p-6 w-full max-w-2xl max-h-[85vh] overflow-y-auto animate-fadein space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="font-display font-bold text-lg text-white">Vincular Produtos — Mercado Livre</h3>
-          <button onClick={onClose} className="text-muted hover:text-white"><X size={20} /></button>
-        </div>
-        <p className="text-muted text-xs font-body">Escolha qual anúncio do Mercado Livre corresponde a cada produto do catálogo. Depois de vinculado, estoque e preço sincronizam sozinhos.</p>
-
-        {loading ? (
-          <div className="w-6 h-6 border-2 border-accent border-t-transparent rounded-full animate-spin mx-auto" />
-        ) : mlItems.length === 0 ? (
-          <p className="text-center text-sm text-muted py-8 font-body">Nenhum anúncio ativo encontrado nessa conta do Mercado Livre.</p>
-        ) : products.length === 0 ? (
-          <p className="text-center text-sm text-muted py-8 font-body">Esse cliente ainda não tem produtos cadastrados no Estoque.</p>
-        ) : (
-          <div className="space-y-2">
-            {products.map(p => (
-              <div key={p.id} className="flex items-center gap-3 bg-surface border border-border rounded-lg px-4 py-2.5">
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm text-white font-body font-medium truncate">{p.name}</p>
-                  {p.sku && <p className="text-[11px] text-muted font-mono">SKU: {p.sku}</p>}
-                </div>
-                <select
-                  value={links[p.id] || ''}
-                  onChange={e => setLink(p.id, e.target.value)}
-                  disabled={saving === p.id}
-                  className="shrink-0 w-64 bg-card border border-border rounded-lg px-3 py-2 text-xs text-white font-body focus:outline-none focus:border-accent"
-                >
-                  <option value="">— Não vinculado —</option>
-                  {mlItems.map(item => (
-                    <option key={item.id} value={item.id}>{item.title.slice(0, 50)}</option>
-                  ))}
-                </select>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
     </Modal>
   )

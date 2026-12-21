@@ -528,7 +528,7 @@ export default function AiAgentStudio() {
                 setChatMessages([
                   {
                     sender: 'ai',
-                    text: `Olá! Sou a ${settings.persona_name}, consultora da loja. Como posso te ajudar hoje? Posso consultar peças no estoque, mandar fotos e gerar o Pix!`,
+                    text: `Olá! Sou a ${settings.persona_name}. Como posso te ajudar hoje?`,
                     time: 'Agora'
                   }
                 ])

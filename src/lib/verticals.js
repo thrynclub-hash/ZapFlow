@@ -1,6 +1,9 @@
-// ZapFlow — Presets Multi-Vertical & Dicionário de Vocabulário
-// Permite que o mesmo CRM + ERP se adapte a clínicas, varejo, serviços/B2B,
+// ZapArte — Presets Multi-Vertical & Dicionário de Vocabulário
+// Permite que o mesmo CRM se adapte a clínicas, varejo, serviços/B2B,
 // alimentação ou operações personalizadas sem duplicar telas.
+//
+// Fase 1 (2026-12-21): os módulos de ERP (pdv, estoque, financeiro)
+// saíram do produto — os presets cuidam só de CRM, IA e vocabulário.
 
 export const VERTICAL_PRESETS = {
   clinica: {
@@ -10,10 +13,7 @@ export const VERTICAL_PRESETS = {
     icon: 'Stethoscope',
     modules: {
       crm: true,
-      financeiro: true,
       ia_agent: true,
-      pdv: false,
-      estoque: false,
     },
     terminology: {
       customer: 'Paciente',
@@ -26,7 +26,7 @@ export const VERTICAL_PRESETS = {
     },
     quickAction: {
       label: 'Novo Orçamento',
-      to: '/negocios',
+      to: '/pipeline',
       shortcut: 'F2',
     },
   },
@@ -36,9 +36,6 @@ export const VERTICAL_PRESETS = {
     subtitle: 'Roupas, calçados, eletrônicos, mercados e lojas físicas/online',
     icon: 'Store',
     modules: {
-      pdv: true,
-      estoque: true,
-      financeiro: true,
       crm: true,
       ia_agent: true,
     },
@@ -52,8 +49,8 @@ export const VERTICAL_PRESETS = {
       unit: 'Loja',
     },
     quickAction: {
-      label: 'Terminal PDV',
-      to: '/pdv',
+      label: 'Nova Campanha',
+      to: '/campaigns/new',
       shortcut: 'F2',
     },
   },
@@ -64,10 +61,7 @@ export const VERTICAL_PRESETS = {
     icon: 'Briefcase',
     modules: {
       crm: true,
-      financeiro: true,
       ia_agent: true,
-      pdv: false,
-      estoque: false,
     },
     terminology: {
       customer: 'Cliente',
@@ -80,7 +74,7 @@ export const VERTICAL_PRESETS = {
     },
     quickAction: {
       label: 'Novo Negócio',
-      to: '/negocios',
+      to: '/pipeline',
       shortcut: 'F2',
     },
   },
@@ -90,9 +84,6 @@ export const VERTICAL_PRESETS = {
     subtitle: 'Restaurantes, cafeterias, docerias, padarias e delivery',
     icon: 'UtensilsCrossed',
     modules: {
-      pdv: true,
-      estoque: true,
-      financeiro: true,
       crm: false,
       ia_agent: true,
     },
@@ -106,21 +97,18 @@ export const VERTICAL_PRESETS = {
       unit: 'Estabelecimento',
     },
     quickAction: {
-      label: 'Abrir PDV',
-      to: '/pdv',
+      label: 'Nova Campanha',
+      to: '/campaigns/new',
       shortcut: 'F2',
     },
   },
   geral: {
     id: 'geral',
     label: 'Negócio Personalizado',
-    subtitle: 'Escolha livremente os módulos de CRM e ERP que você precisa',
+    subtitle: 'Escolha livremente os módulos que você precisa',
     icon: 'Layers',
     modules: {
       crm: true,
-      financeiro: true,
-      estoque: true,
-      pdv: true,
       ia_agent: true,
     },
     terminology: {
@@ -147,24 +135,9 @@ export const MODULE_CATALOG = [
     description: 'Pipeline visual, negócios, orçamentos e acompanhamento de leads',
   },
   {
-    key: 'financeiro',
-    label: 'Financeiro (Contas a Pagar/Receber)',
-    description: 'Fluxo de caixa, despesas, receitas e previsibilidade',
-  },
-  {
     key: 'ia_agent',
     label: 'Agente de IA no WhatsApp',
     description: 'Atendimento automático 24/7 qualificando leads e tirando dúvidas',
-  },
-  {
-    key: 'pdv',
-    label: 'PDV & Caixa',
-    description: 'Frente de caixa rápido para vendas presenciais, recibos e fechamento',
-  },
-  {
-    key: 'estoque',
-    label: 'Catálogo, Estoque & Fornecedores',
-    description: 'Controle de itens, variações, fornecedores e marketplaces',
   },
 ]
 
@@ -194,13 +167,6 @@ export function getTerminology(client) {
 }
 
 export function getQuickAction(client) {
-  const modules = client?.modules || {}
   const preset = getVerticalPreset(client?.vertical)
-  if (preset.quickAction.to === '/pdv' && !modules.pdv) {
-    return { label: 'Nova Campanha', to: '/campaigns/new', shortcut: 'F2' }
-  }
-  if (preset.quickAction.to === '/negocios' && !modules.crm) {
-    return { label: 'Nova Campanha', to: '/campaigns/new', shortcut: 'F2' }
-  }
   return preset.quickAction
 }

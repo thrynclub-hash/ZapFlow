@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import {
-  ArrowRight, MessageCircle, Users, Landmark, Package,
+  ArrowRight, MessageCircle, Users, Megaphone,
   Bot, ShieldCheck, Check, Stethoscope, Store, Briefcase
 } from 'lucide-react'
 
@@ -16,14 +16,9 @@ const FEATURES = [
     desc: 'Acompanhe orçamentos, pedidos e negociações sem planilhas perdidas.',
   },
   {
-    icon: Landmark,
-    title: 'Financeiro & Caixa',
-    desc: 'Contas a pagar, receber, PDV de balcão e visão clara do caixa diário.',
-  },
-  {
-    icon: Package,
-    title: 'Produtos & Estoque Local',
-    desc: 'Controle simples de itens e estoque para o dia a dia do seu negócio.',
+    icon: Megaphone,
+    title: 'Campanhas que Vendem',
+    desc: 'Disparos promocionais segmentados e mensagens de aniversário automáticas.',
   },
   {
     icon: Bot,
@@ -41,17 +36,17 @@ const SEGMENTS = [
   {
     icon: Stethoscope,
     name: 'Clínicas & Saúde',
-    items: ['Cadastro de pacientes', 'Orçamentos e retornos', 'Campanhas no WhatsApp', 'Financeiro simplificado'],
+    items: ['Cadastro de pacientes', 'Orçamentos e retornos', 'Campanhas no WhatsApp', 'Agendamento por palavra-chave'],
   },
   {
     icon: Store,
     name: 'Lojas & Comércio Local',
-    items: ['PDV e fechamento de caixa', 'Controle de estoque local', 'Clientes e pós-venda', 'Disparos promocionais'],
+    items: ['Clientes e pós-venda', 'Disparos promocionais', 'Funil de vendas', 'Atendimento com IA'],
   },
   {
     icon: Briefcase,
     name: 'Serviços & Escritórios',
-    items: ['Funil de propostas', 'Atendimento com IA', 'Contas a pagar e receber', 'Relatórios objetivos'],
+    items: ['Funil de propostas', 'Atendimento com IA', 'Campanhas no WhatsApp', 'Relatórios objetivos'],
   },
 ]
 
@@ -89,7 +84,7 @@ export default function Landing() {
       {/* Hero */}
       <section className="max-w-5xl mx-auto px-6 pt-20 pb-16 text-center animate-fadein">
         <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 text-accent text-xs font-mono font-semibold uppercase tracking-wider">
-          CRM + ERP + WhatsApp para Negócios Locais
+          Atendimento e Vendas no WhatsApp com IA
         </span>
         <h1 className="font-display font-bold text-4xl sm:text-5xl md:text-6xl text-ink tracking-tight mt-6 leading-[1.1]">
           Gerencie clientes, vendas e WhatsApp em um só lugar.

@@ -17,27 +17,13 @@ const ICONS = {
   Layers,
 }
 
-// Catálogo enxuto focado em negócios locais (sem marketplaces/complexidade)
+// Catálogo enxuto focado em negócios locais.
+// Fase 1 (2026-12-21): Financeiro/PDV/Estoque saíram — sobra CRM + IA.
 const LOCAL_MODULES = [
   {
     key: 'crm',
     label: 'CRM & Funil de Vendas',
     description: 'Pipeline visual (Kanban), orçamentos e acompanhamento de clientes',
-  },
-  {
-    key: 'financeiro',
-    label: 'Financeiro',
-    description: 'Contas a pagar, contas a receber e fluxo de caixa simplificado',
-  },
-  {
-    key: 'pdv',
-    label: 'PDV & Caixa',
-    description: 'Venda rápida no balcão, fechamento de caixa e recibo',
-  },
-  {
-    key: 'estoque',
-    label: 'Produtos & Estoque Local',
-    description: 'Cadastro de produtos/serviços e controle de estoque interno',
   },
   {
     key: 'ia_agent',

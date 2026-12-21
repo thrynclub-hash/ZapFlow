@@ -2,7 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Users, Megaphone, BarChart2, Settings,
   LogOut, Shield, Building2, Tag, Smartphone, X, MessageCircle,
-  Package, ShoppingCart, Wallet, Bot, Sparkles, Landmark,
+  Bot, Sparkles,
   GitBranch, PanelLeftClose, PanelLeftOpen
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
@@ -23,15 +23,6 @@ function buildClientNavGroups(term) {
       items: [
         { to: '/contacts', icon: Users, label: term.customers },
         { to: '/pipeline', icon: GitBranch, label: term.deals, module: 'crm' },
-        { to: '/pdv', icon: ShoppingCart, label: 'PDV (Vendas)', module: 'pdv' },
-        { to: '/caixa', icon: Wallet, label: 'Caixa', module: 'pdv' },
-      ],
-    },
-    {
-      title: 'Gestão',
-      items: [
-        { to: '/financeiro', icon: Landmark, label: 'Financeiro', module: 'financeiro' },
-        { to: '/stock', icon: Package, label: `${term.items} & Estoque`, module: 'estoque' },
       ],
     },
     {
