@@ -42,7 +42,11 @@ Deno.serve(async (req: Request) => {
       console.error("wiven-webhook: WIVEN_WEBHOOK_TOKEN não configurada — recusando chamada");
       return new Response(JSON.stringify({ ok: false, error: "webhook não configurado" }), { status: 503, headers: corsHeaders });
     }
-    if (body?.token !== WIVEN_WEBHOOK_TOKEN) {
+    // Aceita o segredo no corpo (padrão atual), na URL (?token=) ou no
+    // header x-webhook-secret — assim funciona tanto se o painel da Wiven
+    // tiver campo de segredo quanto se só aceitar colar a URL completa.
+    const providedToken = body?.token || new URL(req.url).searchParams.get("token") || req.headers.get("x-webhook-secret") || "";
+    if (providedToken !== WIVEN_WEBHOOK_TOKEN) {
       return new Response(JSON.stringify({ ok: false, error: "token inválido" }), { status: 401, headers: corsHeaders });
     }
 
