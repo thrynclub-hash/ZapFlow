@@ -11,6 +11,8 @@ import Layout from './components/Layout'
 // carregamento inicial (principal métrica de Core Web Vitals em mobile
 // com conexão mais lenta), sem mudar nenhuma funcionalidade.
 const Landing = lazy(() => import('./pages/Landing'))
+const Guias = lazy(() => import('./pages/Guias'))
+const GuiaArtigo = lazy(() => import('./pages/GuiaArtigo'))
 const Termos = lazy(() => import('./pages/Termos'))
 const Privacidade = lazy(() => import('./pages/Privacidade'))
 const CookiesPage = lazy(() => import('./pages/Cookies'))
@@ -85,6 +87,8 @@ export default function App() {
       <Routes>
         {/* Public */}
         <Route path="/" element={<Landing />} />
+        <Route path="/guias" element={<Guias />} />
+        <Route path="/guias/:slug" element={<GuiaArtigo />} />
         <Route path="/termos" element={<Termos />} />
         <Route path="/privacidade" element={<Privacidade />} />
         <Route path="/cookies" element={<CookiesPage />} />
