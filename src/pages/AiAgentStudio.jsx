@@ -50,6 +50,20 @@ export default function AiAgentStudio() {
   const [newFaqQ, setNewFaqQ] = useState('')
   const [newFaqA, setNewFaqA] = useState('')
 
+  // Cor do avatar da atendente no painel (padrão "mascote" do ZapGPT:
+  // paleta pronta em vez de upload — foto real vai na "Quem ele é" depois)
+  const AVATAR_COLORS = ['#0029E9', '#177245', '#7C3AED', '#B45309', '#211D15']
+  const [avatarColor, setAvatarColor] = useState(() => {
+    try { return localStorage.getItem(`zaparte_agent_color_${clientId}`) || AVATAR_COLORS[0] } catch { return AVATAR_COLORS[0] }
+  })
+  function pickAvatarColor(c) {
+    setAvatarColor(c)
+    try { localStorage.setItem(`zaparte_agent_color_${clientId}`, c) } catch { /* segue em memória */ }
+  }
+
+  // Horário comercial da IA (configurado em Configurações → reply_flows)
+  const [businessHours, setBusinessHours] = useState(null)
+
   // Catálogo local para consulta do simulador
   const [products, setProducts] = useState([])
 
@@ -100,6 +114,14 @@ export default function AiAgentStudio() {
         .limit(20)
 
       setProducts(prods || [])
+
+      // Horário de atendimento da IA (mesma fonte de Configurações)
+      const { data: flow } = await supabase
+        .from('reply_flows')
+        .select('ai_business_hours')
+        .eq('client_id', clientId)
+        .maybeSingle()
+      setBusinessHours(flow?.ai_business_hours || null)
     } catch (e) {
       console.error('Erro ao carregar estúdio da IA:', e)
     } finally {
@@ -256,9 +278,16 @@ export default function AiAgentStudio() {
             </span>
           )}
           <button
+            type="button"
+            onClick={() => document.getElementById('studio-simulador')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            className="bg-success/10 border border-success/30 text-success hover:bg-success/20 font-display font-bold px-4 py-2.5 rounded-xl text-sm transition-all flex items-center gap-2"
+          >
+            <Play size={14} /> Testar
+          </button>
+          <button
             onClick={handleSaveSettings}
             disabled={saving}
-            className="bg-accent hover:bg-accent-dim disabled:opacity-50 text-white font-display font-bold px-5 py-2.5 rounded-xl text-sm transition-all shadow-sm flex items-center gap-2"
+            className="bg-accent hover:bg-accent-dim disabled:opacity-50 text-on-accent font-display font-bold px-5 py-2.5 rounded-xl text-sm transition-all shadow-sm flex items-center gap-2"
           >
             {saving ? 'Gravando...' : 'Salvar Treinamento'}
           </button>
@@ -271,11 +300,34 @@ export default function AiAgentStudio() {
         {/* LADO ESQUERDO: REGRAS E PERSONA (7 cols)                  */}
         {/* ========================================================= */}
         <form onSubmit={handleSaveSettings} className="lg:col-span-7 space-y-5">
+          {/* Navegação por seções do editor (padrão 5 abas do ZapGPT) */}
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { id: 'agente-quem', label: 'Quem ele é' },
+              { id: 'agente-conversa', label: 'Como ele conversa' },
+              { id: 'agente-quando', label: 'Quando você entra' },
+              { id: 'agente-vendas', label: 'Vendas' },
+              { id: 'agente-regras', label: 'Regras e FAQs' },
+              { id: 'agente-ia', label: 'IA e chave' },
+            ].map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                className="btn-press px-3 py-1.5 rounded-full text-xs font-display font-semibold bg-card border border-border text-muted hover:text-accent hover:border-accent/40 transition-colors"
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
           {/* 1. Persona & Identidade */}
-          <div className="bg-card border border-border rounded-2xl p-5 space-y-4 shadow-xs">
+          <div id="agente-quem" className="bg-card border border-border rounded-2xl p-5 space-y-4 shadow-xs scroll-mt-24">
             <div className="flex items-center gap-2 border-b border-border pb-3">
               <Bot size={18} className="text-accent" />
-              <h3 className="font-display font-bold text-base text-ink">Identidade da Atendente</h3>
+              <div>
+                <h3 className="font-display font-bold text-base text-ink">Quem ele é</h3>
+                <p className="text-[11px] text-muted font-body">Nome, papel, boas-vindas e cor do avatar</p>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -311,10 +363,28 @@ export default function AiAgentStudio() {
               </div>
             </div>
 
+            {/* Cor do avatar (mascote) da atendente no painel */}
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-body text-muted">Cor do avatar:</span>
+              <div className="flex items-center gap-1.5">
+                {AVATAR_COLORS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => pickAvatarColor(c)}
+                    title={c}
+                    style={{ backgroundColor: c }}
+                    className={`w-7 h-7 rounded-full transition-all ${avatarColor === c ? 'ring-2 ring-offset-2 ring-ink/60 scale-110' : 'hover:scale-105'}`}
+                  />
+                ))}
+              </div>
+              <span className="text-[11px] font-body text-muted">Aparece no simulador e nas conversas</span>
+            </div>
+
             {/* Habilidades Automáticas */}
-            <div className="border-t border-border/60 pt-3 space-y-2">
+            <div id="agente-conversa" className="border-t border-border/60 pt-3 space-y-2 scroll-mt-24">
               <span className="text-xs font-mono uppercase tracking-wider text-muted font-bold block mb-2">
-                Habilidades Ativas do Agente
+                Como ele conversa — habilidades ativas
               </span>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -361,11 +431,11 @@ export default function AiAgentStudio() {
           </div>
 
           {/* 2. Dados de Cobrança Pix da Loja */}
-          <div className="bg-card border border-border rounded-2xl p-5 space-y-3.5 shadow-xs">
+          <div id="agente-vendas" className="bg-card border border-border rounded-2xl p-5 space-y-3.5 shadow-xs scroll-mt-24">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
                 <QrCode size={18} className="text-accent" />
-                <h3 className="font-display font-bold text-base text-ink">Chave Pix para Fechamento de Vendas</h3>
+                <h3 className="font-display font-bold text-base text-ink">Vendas: Pix para fechar</h3>
               </div>
               <span className="text-[11px] text-muted font-body">Enviada pelo bot ao fechar o pedido</span>
             </div>
@@ -408,8 +478,37 @@ export default function AiAgentStudio() {
             </div>
           </div>
 
+          {/* Quando você entra: horário comercial da IA (configurado em Configurações) */}
+          <div id="agente-quando" className="bg-card border border-border rounded-2xl p-5 space-y-3 shadow-xs scroll-mt-24">
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <div className="flex items-center gap-2">
+                <Clock size={18} className="text-accent" />
+                <div>
+                  <h3 className="font-display font-bold text-base text-ink">Quando você entra</h3>
+                  <p className="text-[11px] text-muted font-body">Pausa, horário de atendimento e avisos</p>
+                </div>
+              </div>
+              <a href="/settings" className="text-xs font-display font-semibold text-accent hover:underline shrink-0">Editar em Configurações →</a>
+            </div>
+            <p className="text-xs font-body text-muted leading-relaxed">
+              Fora do horário comercial configurado, a IA não responde sozinha: manda a mensagem de ausência
+              e avisa sua equipe no WhatsApp interno. Quando você responde uma conversa na mão, a IA para
+              naquele atendimento até você reativar.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <span className="text-[11px] font-body font-semibold bg-surface border border-border text-ink px-2.5 py-1 rounded-full">
+                {businessHours
+                  ? `${Object.values(businessHours).filter((v) => v?.start && v?.end).length} dia(s) da semana com horário da IA`
+                  : 'Horário não configurado (IA fora do horário comercial = aviso + equipe)'}
+              </span>
+              <span className="text-[11px] font-body bg-surface border border-border text-muted px-2.5 py-1 rounded-full">
+                Pausa por conversa: botão no topo do Conversas
+              </span>
+            </div>
+          </div>
+
           {/* 3. Regras de Frete, Trocas e Tabela de Medidas */}
-          <div className="bg-card border border-border rounded-2xl p-5 space-y-4 shadow-xs">
+          <div id="agente-regras" className="bg-card border border-border rounded-2xl p-5 space-y-4 shadow-xs scroll-mt-24">
             <div className="flex items-center gap-2 border-b border-border pb-3">
               <ShieldCheck size={18} className="text-accent" />
               <h3 className="font-display font-bold text-base text-ink">Regras da Loja (Treinamento do Bot)</h3>
@@ -503,16 +602,44 @@ export default function AiAgentStudio() {
               </button>
             </div>
           </div>
+          {/* IA e chave: motor atual (leitura) + liga/desliga do agente */}
+          <div id="agente-ia" className="bg-card border border-border rounded-2xl p-5 space-y-3 shadow-xs scroll-mt-24">
+            <div className="flex items-center gap-2 border-b border-border pb-3">
+              <Sparkles size={18} className="text-accent" />
+              <div>
+                <h3 className="font-display font-bold text-base text-ink">IA e chave</h3>
+                <p className="text-[11px] text-muted font-body">A IA do plano, sem chave sua pra gerenciar</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-body bg-accent/10 text-accent border border-accent/20 px-3 py-1.5 rounded-full font-semibold">
+                Motor: {settings.provider || 'ZapArte IA'} · {settings.model || 'padrão do plano'}
+              </span>
+              <label className="flex items-center gap-2 cursor-pointer ml-auto">
+                <input
+                  type="checkbox"
+                  checked={!!settings.active}
+                  onChange={e => setSettings({ ...settings, active: e.target.checked })}
+                  className="w-4 h-4 rounded accent-accent"
+                />
+                <span className="text-xs font-body font-semibold text-ink">Agente ativo no WhatsApp</span>
+              </label>
+            </div>
+            <p className="text-xs font-body text-muted leading-relaxed">
+              O modelo roda na conta ZapArte (sem custo de API pra você). Precisa trocar de modelo ou usar
+              sua própria chave? Fala com o suporte que a gente configura.
+            </p>
+          </div>
         </form>
 
         {/* ========================================================= */}
         {/* LADO DIREITO: SIMULADOR SANDBOX EM TEMPO REAL (5 cols)    */}
         {/* ========================================================= */}
-        <div className="lg:col-span-5 bg-card border border-border rounded-3xl p-5 shadow-xl flex flex-col h-[740px] sticky top-20">
+        <div id="studio-simulador" className="lg:col-span-5 bg-card border border-border rounded-3xl p-5 shadow-xl flex flex-col h-[740px] sticky top-20 scroll-mt-24">
           {/* Header do Simulador */}
           <div className="flex items-center justify-between border-b border-border pb-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-full bg-accent flex items-center justify-center text-white font-bold text-sm shadow-xs">
+              <div className="w-9 h-9 rounded-full flex items-center justify-center text-on-accent font-bold text-sm shadow-xs" style={{ backgroundColor: avatarColor }}>
                 {settings.persona_name[0] || 'S'}
               </div>
               <div>
