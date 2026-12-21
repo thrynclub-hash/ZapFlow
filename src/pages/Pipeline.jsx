@@ -32,6 +32,36 @@ const DEAL_STAGES = [
   { key: 'Perdido', label: 'Perdido', tint: 'bg-red-400/10 text-red-400 border-red-400/20' },
 ]
 
+// Modelos de funil em 1 clique (padrão ZapGPT): trocam as colunas do board
+// de Vendas. Etapas ficam salvas POR CLIENTE no navegador (sem coluna nova
+// no banco); cartões de etapas antigas caem na coluna "Sem etapa definida"
+// em vez de sumirem. "closed_at" é preenchido nas etapas finais abaixo.
+const STAGE_TINTS = [
+  'bg-blue-400/10 text-blue-500 border-blue-400/20',
+  'bg-violet/10 text-violet border-violet/20',
+  'bg-amber-400/10 text-amber-600 border-amber-400/20',
+  'bg-green-400/10 text-green-600 border-green-400/20',
+  'bg-red-400/10 text-red-500 border-red-400/20',
+]
+const CLOSED_STAGES = new Set(['Ganho', 'Perdido', 'Resolvido', 'Compareceu'])
+const FUNNEL_PRESETS = [
+  {
+    key: 'vendas', label: 'Vendas', desc: 'Do primeiro contato até a compra',
+    stages: ['Lead Frio', 'Lead Morno', 'Lead Quente', 'Comprou'],
+  },
+  {
+    key: 'agendamento', label: 'Agendamento', desc: 'Para quem marca horário: clínica, salão, oficina',
+    stages: ['Interessado', 'Escolhendo horário', 'Agendado', 'Presença confirmada', 'Compareceu'],
+  },
+  {
+    key: 'suporte', label: 'Suporte', desc: 'Do problema relatado até a solução',
+    stages: ['Novo ticket', 'Em análise', 'Em atendimento', 'Aguardando cliente', 'Resolvido'],
+  },
+]
+function stagesFromKeys(keys) {
+  return keys.map((k, i) => ({ key: k, label: k, tint: STAGE_TINTS[i % STAGE_TINTS.length] }))
+}
+
 function money(n) {
   return `R$ ${Number(n || 0).toFixed(2).replace('.', ',')}`
 }
@@ -164,6 +194,51 @@ function DealsBoard({ clientId }) {
   const [dragOverStage, setDragOverStage] = useState(null)
   const [editing, setEditing] = useState(null) // null fechado, {} nova, {id,...} editar
 
+  // Etapas do funil (preset aplicado ou personalizado) — persistência local
+  // por cliente; padrão = funil de vendas que já existia.
+  const storageKey = `zaparte_funnel_${clientId || 'inicial'}`
+  const [stages, setStages] = useState(DEAL_STAGES)
+  const [activePreset, setActivePreset] = useState('padrao')
+  const [newStageName, setNewStageName] = useState('')
+
+  useEffect(() => {
+    if (!clientId) return
+    try {
+      const saved = JSON.parse(localStorage.getItem(`zaparte_funnel_${clientId}`) || 'null')
+      if (saved && Array.isArray(saved.keys) && saved.keys.length) {
+        setStages(stagesFromKeys(saved.keys))
+        setActivePreset(saved.preset || 'custom')
+      }
+    } catch { /* localStorage inválido — segue o padrão */ }
+  }, [clientId])
+
+  function persistStages(keys, presetKey) {
+    setStages(stagesFromKeys(keys))
+    setActivePreset(presetKey)
+    try { localStorage.setItem(storageKey, JSON.stringify({ keys, preset: presetKey })) } catch { /* sem persistência, segue em memória */ }
+  }
+
+  function applyPreset(preset) {
+    persistStages(preset.stages, preset.key)
+  }
+
+  function addStage() {
+    const name = newStageName.trim()
+    if (!name || stages.some((s) => s.key === name)) return
+    persistStages([...stages.map((s) => s.key), name], 'custom')
+    setNewStageName('')
+  }
+
+  function removeStage(key) {
+    if (stages.length <= 1) return
+    persistStages(stages.map((s) => s.key).filter((k) => k !== key), 'custom')
+  }
+
+  const orphanOpps = opps.filter((o) => !stages.some((s) => s.key === o.stage))
+  const columns = orphanOpps.length
+    ? [...stages, { key: '__sem_etapa', label: 'Sem etapa definida', tint: 'bg-muted/10 text-muted border-border' }]
+    : stages
+
   useEffect(() => { if (clientId) fetchOpps() }, [clientId])
 
   async function fetchOpps() {
@@ -184,7 +259,7 @@ function DealsBoard({ clientId }) {
   async function moveTo(opp, nextStage) {
     if (opp.stage === nextStage) return
     setOpps(os => os.map(o => o.id === opp.id ? { ...o, stage: nextStage } : o))
-    const closed = nextStage === 'Ganho' || nextStage === 'Perdido'
+    const closed = CLOSED_STAGES.has(nextStage)
     await supabase.from('opportunities').update({ stage: nextStage, closed_at: closed ? new Date().toISOString() : null }).eq('id', opp.id)
   }
 
@@ -201,9 +276,48 @@ function DealsBoard({ clientId }) {
         </button>
       </div>
 
+      {/* Modelos de funil (preset em 1 clique) + etapa personalizada */}
+      <div className="bg-card border border-border rounded-xl p-3.5 flex flex-col gap-2.5">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-xs font-mono uppercase tracking-wide text-muted font-semibold mr-1">Modelo de funil</span>
+          {FUNNEL_PRESETS.map((preset) => (
+            <button
+              key={preset.key}
+              onClick={() => applyPreset(preset)}
+              title={preset.desc}
+              className={`btn-press px-3 py-1.5 rounded-lg text-xs font-body border transition-colors ${activePreset === preset.key ? 'bg-accent text-on-accent border-accent font-bold' : 'border-border text-muted hover:text-ink hover:border-muted'}`}
+            >
+              {preset.label}
+            </button>
+          ))}
+          {activePreset === 'custom' && (
+            <span className="px-3 py-1.5 rounded-lg text-xs font-body bg-accent/10 text-accent border border-accent/30 font-bold">Personalizado</span>
+          )}
+          <div className="flex items-center gap-1.5 ml-auto">
+            <input
+              value={newStageName}
+              onChange={(e) => setNewStageName(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addStage() } }}
+              placeholder="Nova etapa…"
+              className="bg-surface border border-border rounded-lg px-3 py-1.5 text-xs font-body text-ink placeholder-muted/60 focus:outline-none focus:border-accent w-36"
+            />
+            <button
+              onClick={addStage}
+              className="btn-press px-3 py-1.5 rounded-lg text-xs font-display font-semibold bg-surface border border-border text-ink hover:border-accent transition-colors"
+            >
+              + Etapa
+            </button>
+          </div>
+        </div>
+        <p className="text-[11px] font-body text-muted">
+          {FUNNEL_PRESETS.find((p) => p.key === activePreset)?.desc || 'Etapas atuais do seu funil — troque de modelo ou adicione etapas quando quiser.'}
+          {' '}Trocar de modelo não apaga negócios — os que estavam em etapas antigas ficam na coluna “Sem etapa definida” até você arrastar pro lugar certo.
+        </p>
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
-        {DEAL_STAGES.map((stage) => {
-          const items = opps.filter((o) => o.stage === stage.key)
+        {columns.map((stage) => {
+          const items = stage.key === '__sem_etapa' ? orphanOpps : opps.filter((o) => o.stage === stage.key)
           const stageTotal = items.reduce((s, o) => s + total(o), 0)
           return (
             <div
@@ -213,6 +327,7 @@ function DealsBoard({ clientId }) {
               onDrop={(e) => {
                 e.preventDefault()
                 setDragOverStage(null)
+                if (stage.key === '__sem_etapa') return
                 const id = e.dataTransfer.getData('text/plain')
                 const opp = opps.find((o) => o.id === id)
                 if (opp) moveTo(opp, stage.key)
@@ -225,7 +340,18 @@ function DealsBoard({ clientId }) {
                 <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono uppercase tracking-wide border ${stage.tint}`}>
                   {stage.label}
                 </span>
-                <span className="text-muted text-xs font-mono">{items.length}</span>
+                <span className="flex items-center gap-1">
+                  <span className="text-muted text-xs font-mono">{items.length}</span>
+                  {activePreset === 'custom' && stage.key !== '__sem_etapa' && (
+                    <button
+                      onClick={() => removeStage(stage.key)}
+                      title="Remover esta etapa do funil"
+                      className="text-muted hover:text-red-500 p-0.5"
+                    >
+                      <Trash2 size={11} />
+                    </button>
+                  )}
+                </span>
               </div>
               <p className="text-muted text-[11px] font-mono px-1 pb-2">{money(stageTotal)}</p>
               <div className="space-y-2">
@@ -251,7 +377,7 @@ function DealsBoard({ clientId }) {
         })}
       </div>
 
-      {editing !== null && <OpportunityModal opportunity={editing} clientId={clientId} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); fetchOpps() }} />}
+      {editing !== null && <OpportunityModal opportunity={editing} clientId={clientId} initialStage={stages[0]?.key || 'Novo'} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); fetchOpps() }} />}
     </div>
   )
 }
@@ -264,7 +390,7 @@ function BoardSpinner() {
   )
 }
 
-function OpportunityModal({ opportunity, clientId, onClose, onSaved }) {
+function OpportunityModal({ opportunity, clientId, initialStage = 'Novo', onClose, onSaved }) {
   const isNew = !opportunity.id
   const [title, setTitle] = useState(opportunity.title || '')
   const [contactId, setContactId] = useState(opportunity.contact_id || '')
@@ -301,7 +427,7 @@ function OpportunityModal({ opportunity, clientId, onClose, onSaved }) {
 
     let oppId = opportunity.id
     if (isNew) {
-      const { data, error } = await supabase.from('opportunities').insert({ client_id: clientId, title, contact_id: contactId || null, notes, stage: 'Novo' }).select().single()
+      const { data, error } = await supabase.from('opportunities').insert({ client_id: clientId, title, contact_id: contactId || null, notes, stage: initialStage }).select().single()
       if (error) { setSaving(false); setErr(error.message); return }
       oppId = data.id
     } else {
