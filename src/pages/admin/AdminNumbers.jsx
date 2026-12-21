@@ -3,12 +3,14 @@ import { Plus, Edit2, Smartphone, CheckCircle, XCircle, RefreshCw, Trash2 } from
 import { supabase } from '../../lib/supabase'
 import Modal from '../../components/Modal'
 
-// select('*') aqui é intencional (diferente de Settings.jsx/client_numbers
-// lá) — esta é a tela de ADMIN que cadastra/edita o próprio zapi_token, o
-// formulário precisa dele pra preencher a edição. O que NÃO pode é chamar a
-// Z-API direto do navegador com esse token pra testar conexão — por isso
-// checkStatus usa a Edge Function zapi-status (ver bug de segurança
-// corrigido em 2026-07-03, mesmo descrito em Settings.jsx).
+// Fase 2 (2026-12-21): zapi_token saiu do SELECT de client_numbers
+// (coluna é credencial — ver 20261221_fase2_seguranca.sql). O form
+// busca o token via edge function admin-number-secret (só role admin,
+// checado no servidor) ao abrir a edição. select('*') também saiu:
+// agora é lista explícita de colunas seguras. O que NÃO pode é chamar
+// a Z-API direto do navegador com esse token pra testar conexão — por
+// isso checkStatus usa a Edge Function zapi-status (ver bug de
+// segurança corrigido em 2026-07-03).
 
 export default function AdminNumbers() {
   const [numbers, setNumbers] = useState([])
@@ -37,7 +39,7 @@ export default function AdminNumbers() {
 
   async function fetchAll() {
     const [{ data: nums }, { data: cls }] = await Promise.all([
-      supabase.from('client_numbers').select('*, client:clients(name)').order('created_at', { ascending: false }),
+      supabase.from('client_numbers').select('id, client_id, label, phone, active, zapi_instance_id, daily_send_cap, warmup_enabled, connection_status, last_status_check_at, created_at, client:clients(name)').order('created_at', { ascending: false }),
       supabase.from('clients').select('id, name').eq('status', 'active'),
     ])
     setNumbers(nums || [])
@@ -52,8 +54,15 @@ export default function AdminNumbers() {
 
   function openEdit(n) {
     setEditing(n)
-    setForm({ client_id: n.client_id, label: n.label, phone: n.phone || '', zapi_instance_id: n.zapi_instance_id || '', zapi_token: n.zapi_token || '', active: n.active, daily_send_cap: n.daily_send_cap ?? '', warmup_enabled: n.warmup_enabled ?? true })
+    setForm({ client_id: n.client_id, label: n.label, phone: n.phone || '', zapi_instance_id: n.zapi_instance_id || '', zapi_token: '', active: n.active, daily_send_cap: n.daily_send_cap ?? '', warmup_enabled: n.warmup_enabled ?? true })
     setShowModal(true)
+    // Token não vem mais no select (fase 2) — busca via edge function
+    // admin-number-secret, que checa role=admin no servidor.
+    supabase.functions.invoke('admin-number-secret', { body: { number_id: n.id } })
+      .then(({ data }) => {
+        if (data?.ok) setForm(f => (f.zapi_instance_id === (n.zapi_instance_id || '') ? { ...f, zapi_token: data.zapi_token || '' } : f))
+      })
+      .catch(() => {})
   }
 
   async function handleDelete(number) {

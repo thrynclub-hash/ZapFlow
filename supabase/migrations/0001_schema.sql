@@ -128,9 +128,18 @@ create or replace function is_admin()
 returns boolean language sql security definer
 as $$ select role = 'admin' from profiles where id = auth.uid() $$;
 
--- PROFILES: pode ver o próprio
-create policy "Profile own" on profiles for all using (id = auth.uid());
-create policy "Admin all profiles" on profiles for all using (is_admin());
+-- PROFILES: pode ver o próprio.
+-- Fase 2 (2026-12-21): o "for all" sem WITH CHECK permitia o cliente
+-- dar UPDATE no próprio perfil mudando role/client_id (elevação +
+-- cross-tenant). SELECT e UPDATE separados, com WITH CHECK travado.
+create policy "Profile select own" on profiles
+  for select to authenticated using (id = auth.uid());
+create policy "Profile update own" on profiles
+  for update to authenticated
+  using (id = auth.uid())
+  with check (id = auth.uid() and role = 'client' and client_id = my_client_id());
+create policy "Admin all profiles" on profiles
+  for all to authenticated using (is_admin()) with check (is_admin());
 
 -- CLIENTS: admin vê tudo, cliente vê o seu
 create policy "Client own" on clients for select using (id = my_client_id());

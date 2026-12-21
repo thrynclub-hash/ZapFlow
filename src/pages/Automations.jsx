@@ -41,7 +41,7 @@ export default function Automations() {
       .eq('client_id', clientId)
       .order('created_at', { ascending: false })
     setAutomations(autos || [])
-    const { data: nums } = await supabase.from('client_numbers').select('*').eq('client_id', clientId)
+    const { data: nums } = await supabase.from('client_numbers').select('id, label, phone, active').eq('client_id', clientId)
     setNumbers(nums || [])
     setLoading(false)
   }

@@ -105,7 +105,10 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Este cliente não tem e-mail cadastrado (clients.email) — cadastre um e-mail real antes de comprar um add-on." }, 400);
     }
 
-    const notificationUrl = `${supabaseUrl.replace(".supabase.co", ".functions.supabase.co")}/mp-webhook`;
+    // notification_url leva o token do webhook (fail-closed desde a
+    // fase 2): sem "?token=", o mp-webhook recusa a notificação.
+    const mpWebhookSecret = Deno.env.get("MP_WEBHOOK_SECRET");
+    const notificationUrl = `${supabaseUrl.replace(".supabase.co", ".functions.supabase.co")}/mp-webhook${mpWebhookSecret ? `?token=${encodeURIComponent(mpWebhookSecret)}` : ""}`;
     const isRecurring = RECURRING[addon_type];
 
     // 2a. Recorrente (número): assinatura via /preapproval, cobra todo mês.

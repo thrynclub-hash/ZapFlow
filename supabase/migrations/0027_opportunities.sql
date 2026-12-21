@@ -21,7 +21,9 @@ create index if not exists opportunities_client_id_idx on opportunities(client_i
 create table if not exists opportunity_items (
   id uuid primary key default gen_random_uuid(),
   opportunity_id uuid not null references opportunities(id) on delete cascade,
-  product_id uuid references products(id) on delete set null,
+  -- Sem FK: a tabela products (catálogo/ERP) saiu do produto na fase 1 —
+  -- coluna mantida só pra compatibilidade com dado existente, sempre null.
+  product_id uuid,
   description text not null,
   qty numeric(10,2) not null default 1,
   unit_price numeric(10,2) not null default 0

@@ -27,12 +27,25 @@
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY — já existem nas outras functions
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const supabase = createClient(supabaseUrl, serviceRoleKey);
 
 const VERIFY_TOKEN = Deno.env.get("META_WEBHOOK_VERIFY_TOKEN") ?? "";
+// App Secret do app Meta (App Settings > Basic). A Meta assina cada POST
+// em x-hub-signature-256 = HMAC-SHA256(app_secret, corpo_bruto).
+// FAIL-CLOSED desde a fase 2 (2026-12-21): sem secret, o POST é recusado.
+const APP_SECRET = Deno.env.get("META_APP_SECRET") ?? "";
+
+function isValidSignature(req: Request, rawBody: string): boolean {
+  const header = req.headers.get("x-hub-signature-256") ?? "";
+  const expected = "sha256=" + createHmac("sha256", APP_SECRET).update(rawBody).digest("hex");
+  const a = Buffer.from(header);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
 
 Deno.serve(async (req: Request) => {
   const url = new URL(req.url);
@@ -55,8 +68,18 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const payload = await req.json().catch(() => ({}));
-    console.log("meta-webhook recebido:", JSON.stringify(payload));
+    // Corpo bruto ANTES do parse — é o que a assinatura cobre.
+    const rawBody = await req.text();
+    if (!APP_SECRET) {
+      console.error("meta-webhook: META_APP_SECRET não configurada — recusando POST");
+      return new Response(JSON.stringify({ ok: false, error: "webhook não configurado" }), { status: 503, headers: { "Content-Type": "application/json" } });
+    }
+    if (!isValidSignature(req, rawBody)) {
+      return new Response(JSON.stringify({ ok: false, error: "assinatura inválida" }), { status: 401, headers: { "Content-Type": "application/json" } });
+    }
+
+    const payload = JSON.parse(rawBody || "{}");
+    console.log("meta-webhook recebido:", rawBody.slice(0, 2000));
 
     // Formato documentado da Cloud API (não validado ao vivo):
     // payload.entry[].changes[].value.messages[] = mensagens recebidas

@@ -78,7 +78,7 @@ export default function Contacts() {
   }
 
   async function fetchNumbers() {
-    const { data } = await supabase.from('client_numbers').select('*').eq('client_id', clientId).eq('active', true)
+    const { data } = await supabase.from('client_numbers').select('id, label, phone, active').eq('client_id', clientId).eq('active', true)
     setNumbers(data || [])
     if (data?.length === 1) setImportTarget(data[0].id)
   }

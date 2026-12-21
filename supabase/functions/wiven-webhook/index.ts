@@ -36,7 +36,13 @@ Deno.serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}));
     console.log("wiven-webhook body:", JSON.stringify(body));
 
-    if (WIVEN_WEBHOOK_TOKEN && body?.token !== WIVEN_WEBHOOK_TOKEN) {
+    if (!WIVEN_WEBHOOK_TOKEN) {
+      // Fail-closed (fase 2): sem secret configurado NINGUÉM passa —
+      // antes qualquer chamada era aceita quando o env faltava.
+      console.error("wiven-webhook: WIVEN_WEBHOOK_TOKEN não configurada — recusando chamada");
+      return new Response(JSON.stringify({ ok: false, error: "webhook não configurado" }), { status: 503, headers: corsHeaders });
+    }
+    if (body?.token !== WIVEN_WEBHOOK_TOKEN) {
       return new Response(JSON.stringify({ ok: false, error: "token inválido" }), { status: 401, headers: corsHeaders });
     }
 
