@@ -471,13 +471,19 @@ function ScheduleFlowCard({ clientId }) {
         </button>
       </div>
       <p className="text-muted text-xs font-body">
-        Quando o cliente escreve uma das palavras-gatilho, o sistema pergunta o turno (manhã/tarde) e confirma — sem precisar de atendente nem de IA.
+        Só vale com o Agente de IA <strong className="text-white">desligado</strong>. E só dispara se o cliente recebeu uma campanha sua nos últimos 14 dias (ou tocou num botão dela) — “eu quero” solto numa conversa comum não vira agendamento. Quando dispara, pergunta o turno (manhã/tarde) e confirma.
       </p>
 
       <div>
         <label className="block text-xs text-muted font-body mb-1.5">Palavras-gatilho (separe por vírgula)</label>
         <input value={triggerKeyword} onChange={e => setTriggerKeyword(e.target.value)}
           className="w-full bg-surface border border-border rounded-lg px-4 py-3 text-sm text-white font-body focus:outline-none focus:border-accent" />
+        <p className="text-[11px] text-amber-700 font-medium font-body mt-1.5">
+          Use palavras claras do seu botão de campanha (eu quero, quero sim). Palavras genéricas como “isso” ou “pode ser” disparam sem querer em conversa normal — evite.
+        </p>
+        <button type="button" onClick={() => setTriggerKeyword('eu quero, quero sim, quero')} className="text-[11px] font-display font-semibold text-accent hover:underline mt-1">
+          Usar só palavras claras
+        </button>
       </div>
       <div>
         <label className="block text-xs text-muted font-body mb-1.5">Pergunta do turno (use {'{{nome}}'} pra personalizar)</label>

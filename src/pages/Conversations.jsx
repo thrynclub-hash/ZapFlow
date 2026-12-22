@@ -5,6 +5,7 @@ import {
   Package, MoreVertical, X, Sparkles, AlertCircle, ShoppingCart, Pause
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { getTerminology } from '../lib/verticals'
 import { useAuth } from '../contexts/AuthContext'
 
 // ZapArte — Bandeja de Conversas Multiatendente (Inbox 3 Colunas)
@@ -18,8 +19,9 @@ function money(val) {
 }
 
 export default function Conversations() {
-  const { profile } = useAuth()
+  const { profile, client } = useAuth()
   const clientId = profile?.client_id
+  const term = getTerminology(client || profile?.client)
 
   const [loading, setLoading] = useState(true)
   const [conversations, setConversations] = useState([])
@@ -55,47 +57,44 @@ export default function Conversations() {
   async function init() {
     setLoading(true)
     try {
-      // 1. Busca contatos
-      const { data: contactsData } = await supabase
-        .from('contacts')
-        .select('*')
-        .eq('client_id', clientId)
-        .order('created_at', { ascending: false })
-        .limit(200)
-
-      // 2. Busca mensagens recebidas recentes (reais, via zapi-webhook)
+      // 1. Mensagens recentes primeiro: a lista nasce de quem realmente
+      // conversou. (Buscar os contatos "mais recentes" primeiro falhava
+      // em base grande — quem conversou ficava fora dos 200 primeiros e
+      // a bandeja abria vazia mesmo com histórico.)
       const { data: inbounds } = await supabase
         .from('inbound_messages')
         .select('*')
         .eq('client_id', clientId)
-        .order('created_at', { ascending: false })
+        .order('received_at', { ascending: false })
         .limit(300)
 
-      // Bug real achado ao vivo (2026-11-10): a bandeja mostrava TODO
-      // contato cadastrado, mesmo quem nunca mandou mensagem — com texto
-      // de exemplo inventado ("Olá! Vi as peças no Instagram...") pra
-      // preencher o vazio. "Bandeja de Conversas" só faz sentido pra quem
-      // realmente conversou — filtra pra isso, mostra só mensagem real.
-      const list = (contactsData || [])
-        .map(c => {
-          const contactMsgs = (inbounds || []).filter(m => m.contact_id === c.id || m.phone === c.phone)
-          if (contactMsgs.length === 0) return null
-          const last = contactMsgs[0]
-          return {
-            id: c.id,
-            name: c.name || 'Cliente WhatsApp',
-            phone: c.phone,
-            lastMessage: last.message,
-            lastTimeRaw: last.created_at,
-            time: new Date(last.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-            tags: c.tags || [],
-            lifecycleStage: c.lifecycle_stage,
-            status: c.status,
-            aiPausedUntil: c.ai_paused_until || null,
-          }
+      const contactIds = [...new Set((inbounds || []).map(m => m.contact_id).filter(Boolean))]
+      const { data: contactsData } = contactIds.length
+        ? await supabase.from('contacts').select('*').in('id', contactIds)
+        : { data: [] }
+      const contactById = new Map((contactsData || []).map(c => [c.id, c]))
+      const contactByPhone = new Map((contactsData || []).map(c => [c.phone, c]))
+
+      const seen = new Set()
+      const list = []
+      for (const m of inbounds || []) {
+        const c = (m.contact_id && contactById.get(m.contact_id)) || contactByPhone.get(m.phone)
+        const key = c?.id || `phone:${m.phone}`
+        if (seen.has(key)) continue
+        seen.add(key)
+        list.push({
+          id: c?.id || key,
+          name: c?.name || m.phone || 'Cliente WhatsApp',
+          phone: c?.phone || m.phone,
+          lastMessage: m.message,
+          lastTimeRaw: m.received_at,
+          time: new Date(m.received_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+          tags: c?.tags || [],
+          lifecycleStage: c?.lifecycle_stage,
+          status: c?.status,
+          aiPausedUntil: c?.ai_paused_until || null,
         })
-        .filter(Boolean)
-        .sort((a, b) => new Date(b.lastTimeRaw) - new Date(a.lastTimeRaw))
+      }
 
       setConversations(list)
       if (list.length > 0 && !selectedId) {
@@ -154,19 +153,22 @@ export default function Conversations() {
   // message_logs, sem o texto), então só entra no histórico local da
   // sessão atual, não é reconstruída do banco ao reabrir a conversa.
   async function loadChatMessages(contact) {
+    const orParts = []
+    if (/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(contact.id || '')) orParts.push(`contact_id.eq.${contact.id}`)
+    if (contact.phone) orParts.push(`phone.eq.${contact.phone}`)
     const { data } = await supabase
       .from('inbound_messages')
       .select('*')
       .eq('client_id', clientId)
-      .or(`contact_id.eq.${contact.id},phone.eq.${contact.phone}`)
-      .order('created_at', { ascending: true })
+      .or(orParts.join(','))
+      .order('received_at', { ascending: true })
       .limit(100)
 
     setMessages((data || []).map(m => ({
       id: m.id,
       sender: 'user',
       text: m.message,
-      time: new Date(m.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+      time: new Date(m.received_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
     })))
   }
 
@@ -183,7 +185,7 @@ export default function Conversations() {
       return false
     }
     const { error } = await supabase.functions.invoke('send-message', {
-      body: { number_id: numberRow.id, phone: selectedContact.phone, message: text, contact_id: selectedContact.id, ...extra },
+      body: { number_id: numberRow.id, phone: selectedContact.phone, message: text, contact_id: /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(selectedContact.id || '') ? selectedContact.id : undefined, ...extra },
     })
     if (error) {
       alert('Erro ao enviar: ' + error.message)
@@ -400,6 +402,16 @@ export default function Conversations() {
 
           {/* Área de Mensagens */}
           <div className="flex-1 overflow-y-auto p-4 space-y-3.5 font-body text-xs">
+            {!selectedContact && (
+              <div className="h-full min-h-[280px] flex flex-col items-center justify-center text-center gap-2 py-16 px-6">
+                <MessageCircle size={32} className="text-muted/50" />
+                <p className="font-display font-semibold text-ink">Nenhuma conversa por aqui ainda</p>
+                <p className="text-xs font-body text-muted max-w-sm leading-relaxed">
+                  Quando alguém falar no seu número, a conversa aparece nesta lista.
+                  Se o selo acima estiver vermelho, o número desconectou — reconecte pra voltar a receber.
+                </p>
+              </div>
+            )}
             {messages.map(msg => {
               const isMe = msg.sender === 'human' || msg.sender === 'ai'
 
@@ -456,24 +468,24 @@ export default function Conversations() {
           </div>
 
           {/* Barra de Ações Rápidas (Foto / Pix / Cupom) */}
-          <div className="px-3.5 py-1.5 border-t border-border/60 bg-surface/30 flex items-center gap-2 text-xs">
+          <div className={`${selectedContact ? '' : 'hidden'} px-3.5 py-1.5 border-t border-border/60 bg-surface/30 flex items-center gap-2 text-xs`}>
             <span className="text-[10px] font-mono text-muted uppercase">Ações Rápidas:</span>
             <button
               onClick={() => setPhotoPickerOpen(true)}
               className="px-2.5 py-1 rounded-lg bg-card border border-border hover:border-accent text-muted hover:text-ink text-[11px] font-medium flex items-center gap-1 transition-colors"
             >
-              <ImageIcon size={12} className="text-accent" /> Enviar Foto de Peça
+              <ImageIcon size={12} className="text-accent" /> Enviar foto ({term.item.toLowerCase()})
             </button>
             <button
               onClick={handleSendPixCode}
               className="px-2.5 py-1 rounded-lg bg-card border border-border hover:border-accent text-muted hover:text-ink text-[11px] font-medium flex items-center gap-1 transition-colors"
             >
-              <QrCode size={12} className="text-emerald-600" /> Mandar Pix da Loja
+              <QrCode size={12} className="text-emerald-600" /> Mandar Pix da {term.unit.toLowerCase()}
             </button>
           </div>
 
           {/* Campo de Envio de Mensagem */}
-          <form onSubmit={handleSendMessage} className="p-3 border-t border-border flex items-center gap-2 bg-card">
+          <form onSubmit={handleSendMessage} className={`${selectedContact ? '' : 'hidden'} p-3 border-t border-border flex items-center gap-2 bg-card`}>
             <input
               value={inputText}
               onChange={e => setInputText(e.target.value)}
@@ -554,7 +566,7 @@ export default function Conversations() {
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
           <div className="bg-card border border-border rounded-2xl max-w-lg w-full p-5 space-y-4 animate-fadein">
             <div className="flex items-center justify-between border-b border-border pb-3">
-              <h3 className="font-display font-bold text-base text-ink">Selecione a Peça para Enviar a Foto</h3>
+              <h3 className="font-display font-bold text-base text-ink">Enviar foto de {term.item.toLowerCase()}</h3>
               <button onClick={() => setPhotoPickerOpen(false)} className="text-muted hover:text-ink"><X size={18} /></button>
             </div>
 

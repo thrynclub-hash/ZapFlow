@@ -484,7 +484,17 @@ Deno.serve(async (req: Request) => {
     // "Sim", "Bora", "Ok", "Quero sim" — até 5 palavras), não um parágrafo
     // que por acaso contém uma dessas palavras.
     const wordCount = normalizedText.split(/\s+/).filter(Boolean).length;
-    const matchesKeyword = forceTriggerFlow || (wordCount <= 5 && keywordVariants.some((k: string) => normalizedText.includes(k)));
+    // Trava anti-"eu quero" acidental (2026-12-22): a palavra-gatilho só
+    // dispara se este contato recebeu campanha nos últimos 14 dias (ou a
+    // mensagem veio de uma campanha/botão). Fora desse contexto a conversa
+    // segue normal — "eu quero" solto não vira agendamento nem briga com a IA.
+    let recentCampaignSent = !!campaignId;
+    if (!recentCampaignSent) {
+      const since14d = new Date(Date.now() - 14 * 86400000).toISOString();
+      const { data: recentLog } = await supabase.from("message_logs").select("id").eq("client_id", number.client_id).eq("contact_id", contact.id).eq("status", "sent").gte("created_at", since14d).limit(1);
+      recentCampaignSent = !!recentLog?.length;
+    }
+    const matchesKeyword = forceTriggerFlow || (recentCampaignSent && wordCount <= 5 && keywordVariants.some((k: string) => normalizedText.includes(k)));
 
     const { data: state } = await supabase
       .from("conversation_states")

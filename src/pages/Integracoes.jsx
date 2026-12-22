@@ -23,10 +23,10 @@ const ACTIVE = [
   },
   {
     icon: Wallet,
-    title: 'Cobrança Pix recorrente',
-    desc: 'Mensalidade dos seus clientes pela Wiven, ativada pelo admin do ZapArte.',
-    to: '/settings',
-    cta: 'Ver configurações',
+    title: 'Pix para fechar venda',
+    desc: 'A IA envia sua chave Pix copia e cola quando a conversa chega no fechamento — cadastrada no Estúdio → Vendas.',
+    to: '/ai-agent',
+    cta: 'Configurar no Estúdio',
   },
 ]
 

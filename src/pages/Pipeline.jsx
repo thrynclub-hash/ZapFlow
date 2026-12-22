@@ -3,6 +3,7 @@ import { Phone, Plus, X, Trash2, DollarSign, Archive, Copy, Settings2, Sprout, C
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import Modal from '../components/Modal'
+import { getTerminology } from '../lib/verticals'
 
 // ZapArte — Pipeline unificado (fase 1, 2026-12-21). Antes havia DUAS
 // telas de funil: Pipeline (contacts.lifecycle_stage, relacionamento) e
@@ -67,8 +68,9 @@ function money(n) {
 }
 
 export default function Pipeline() {
-  const { profile } = useAuth()
+  const { profile, client } = useAuth()
   const clientId = profile?.client_id
+  const term = getTerminology(client || profile?.client)
   const [view, setView] = useState('relacionamento') // 'relacionamento' | 'vendas'
 
   return (
@@ -102,7 +104,7 @@ export default function Pipeline() {
 
       {view === 'relacionamento'
         ? <LifecycleBoard clientId={clientId} />
-        : <DealsBoard clientId={clientId} />}
+        : <DealsBoard clientId={clientId} term={term} />}
     </div>
   )
 }
@@ -191,7 +193,7 @@ function LifecycleBoard({ clientId }) {
   )
 }
 
-function DealsBoard({ clientId }) {
+function DealsBoard({ clientId, term }) {
   const [opps, setOpps] = useState([])
   const [loading, setLoading] = useState(true)
   const [dragOverStage, setDragOverStage] = useState(null)
@@ -453,7 +455,7 @@ function DealsBoard({ clientId }) {
         </div>
       )}
 
-      {editing !== null && <OpportunityModal opportunity={editing} clientId={clientId} initialStage={stages[0]?.key || 'Novo'} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); fetchOpps() }} />}
+      {editing !== null && <OpportunityModal opportunity={editing} clientId={clientId} term={term} initialStage={stages[0]?.key || 'Novo'} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); fetchOpps() }} />}
       {showStages && (
         <StagesModal
           stages={stages}
@@ -629,7 +631,8 @@ function NutritionModal({ stages, opps, clientId, onClose }) {
   )
 }
 
-function OpportunityModal({ opportunity, clientId, initialStage = 'Novo', onClose, onSaved }) {
+function OpportunityModal({ opportunity, clientId, term, initialStage = 'Novo', onClose, onSaved }) {
+  const t = term || { item: 'Produto', items: 'Produtos', unit: 'Loja' }
   const isNew = !opportunity.id
   const [title, setTitle] = useState(opportunity.title || '')
   const [contactId, setContactId] = useState(opportunity.contact_id || '')
@@ -700,7 +703,7 @@ function OpportunityModal({ opportunity, clientId, initialStage = 'Novo', onClos
         <form onSubmit={save} className="space-y-4">
           <div>
             <label className="block text-xs text-muted font-body mb-1.5">Título *</label>
-            <input value={title} onChange={e => setTitle(e.target.value)} required placeholder="Ex: Pedido camisetas - Studio Fit"
+            <input value={title} onChange={e => setTitle(e.target.value)} required placeholder={t.item === 'Procedimento' ? 'Ex: Clareamento - Ana Souza' : t.item === 'Serviço' ? 'Ex: Revisão - Cliente X' : 'Ex: Pedido - Cliente'}
               className="w-full bg-surface border border-border rounded-lg px-4 py-3 text-sm text-white font-body placeholder-muted/50 focus:outline-none focus:border-accent" />
           </div>
           <div>
@@ -713,10 +716,10 @@ function OpportunityModal({ opportunity, clientId, initialStage = 'Novo', onClos
           </div>
 
           <div className="space-y-2.5 border border-border rounded-lg p-3">
-            <p className="text-xs text-muted font-body uppercase tracking-wide">Itens</p>
+            <p className="text-xs text-muted font-body uppercase tracking-wide">{t.items.toUpperCase()}</p>
             {items.map((it, i) => (
               <div key={i} className="grid grid-cols-[1fr_55px_75px_auto] gap-2 items-center">
-                <input placeholder="Descrição" value={it.description} onChange={e => updateItem(i, 'description', e.target.value)}
+                <input placeholder={t.item} value={it.description} onChange={e => updateItem(i, 'description', e.target.value)}
                   className="bg-surface border border-border rounded-lg px-2.5 py-2 text-xs text-white font-body focus:outline-none focus:border-accent" />
                 <input type="number" min="0" step="1" placeholder="Qtd" value={it.qty} onChange={e => updateItem(i, 'qty', e.target.value)}
                   className="bg-surface border border-border rounded-lg px-2 py-2 text-xs text-white font-body focus:outline-none focus:border-accent" />
