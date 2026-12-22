@@ -52,7 +52,7 @@ export default function NewCampaign() {
   // Agente Criativo (diferencial ZapArte): a IA monta caption com spintax,
   // follow-up e botões a partir da oferta — preenche o formulário pra
   // revisar na prévia antes de agendar. Nada sai sem aprovar aqui.
-  const [creativeOpen, setCreativeOpen] = useState(false)
+  const [creativeOpen, setCreativeOpen] = useState(true)
   const [creativeOffer, setCreativeOffer] = useState('')
   const [creativeAudience, setCreativeAudience] = useState('')
   const [creativeTone, setCreativeTone] = useState('Próximo e simpático')
@@ -60,6 +60,19 @@ export default function NewCampaign() {
   const [creativeLoading, setCreativeLoading] = useState(false)
   const [creativeError, setCreativeError] = useState('')
   const [creativeDone, setCreativeDone] = useState(false)
+  const [creativeSuggestions, setCreativeSuggestions] = useState([])
+  const [tab, setTab] = useState('mensagem') // abas: mensagem | quando | extras | revisar
+
+  function applySuggestion(s) {
+    if (!s) return
+    if (s.title && !form.name) setForm(f => ({ ...f, name: s.title }))
+    if (s.caption) setForm(f => ({ ...f, caption: s.caption }))
+    if (s.followup) { setWantsFollowUp(true); setFuCaption(s.followup) }
+    if (Array.isArray(s.quick_replies) && s.quick_replies.length) {
+      setWantsQuickReplies(true)
+      setQuickReplies(s.quick_replies.map((q, i) => ({ id: `ia-${i}`, label: q.label, action: 'send_message', message: q.message || '' })))
+    }
+  }
 
   async function generateCreative() {
     if (!creativeOffer.trim()) { setCreativeError('Descreva a oferta primeiro (o que está vendendo).'); return }
@@ -75,13 +88,8 @@ export default function NewCampaign() {
         return
       }
       const s = data.suggestion || {}
-      if (s.title && !form.name) setForm(f => ({ ...f, name: s.title }))
-      if (s.caption) setForm(f => ({ ...f, caption: s.caption }))
-      if (s.followup) { setWantsFollowUp(true); setFuCaption(s.followup) }
-      if (Array.isArray(s.quick_replies) && s.quick_replies.length) {
-        setWantsQuickReplies(true)
-        setQuickReplies(s.quick_replies.map((q, i) => ({ id: `ia-${i}`, label: q.label, action: 'send_message', message: q.message || '' })))
-      }
+      applySuggestion(s)
+      setCreativeSuggestions(prev => [s, ...prev].slice(0, 4))
       setCreativeDone(true)
     } catch (e) {
       setCreativeError(String(e?.message || e))
@@ -180,6 +188,9 @@ export default function NewCampaign() {
     // navegador do cliente nunca precisa ver o token da Z-API.
     const { data } = await supabase.from('client_numbers').select('id, client_id, label, phone, active').eq('client_id', clientId).eq('active', true)
     setNumbers(data || [])
+    // Já deixa o primeiro número selecionado (aprova menos cliques e o
+    // resumo nunca nasce com "Loja — / 0 contatos" sem explicação).
+    if (data?.length) setForm(f => (f.number_id ? f : { ...f, number_id: data[0].id }))
   }
 
   // Paginado (2026-07-06) — mesmo bug do teto de 1000 linhas já corrigido
@@ -476,9 +487,27 @@ export default function NewCampaign() {
 
       <div className="grid lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
       <form onSubmit={handleSend} className="space-y-6 min-w-0">
+        {/* Abas do disparo (padrão ZapGPT): uma decisão por vez */}
+        <div className="flex gap-1.5 flex-wrap bg-card border border-border rounded-2xl p-1.5">
+          {[
+            { key: 'mensagem', label: 'Mensagem' },
+            { key: 'quando', label: 'Quando enviar' },
+            { key: 'extras', label: 'Follow-up e botões' },
+            { key: 'revisar', label: 'Revisar' },
+          ].map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setTab(t.key)}
+              className={`btn-press flex-1 min-w-[120px] px-3 py-2.5 rounded-xl text-sm font-display font-semibold transition-colors ${tab === t.key ? 'bg-accent text-on-accent shadow-xs' : 'text-muted hover:text-ink'}`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
         {/* Identificação */}
-        <div className="bg-card border border-border rounded-xl p-5 space-y-4">
-          <h3 className="font-display font-semibold text-white text-sm uppercase tracking-wide">1. Identificação</h3>
+        <div className={`bg-card border border-border rounded-xl p-5 space-y-4 ${tab === 'mensagem' ? '' : 'hidden'}`}>
+          <h3 className="font-display font-semibold text-white text-sm uppercase tracking-wide">Quem recebe</h3>
           <div>
             <label className="block text-xs text-muted font-body mb-1.5">Nome do disparo (uso interno)</label>
             <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
@@ -529,8 +558,8 @@ export default function NewCampaign() {
         </div>
 
         {/* Criativo */}
-        <div className="bg-card border border-border rounded-xl p-5 space-y-4">
-          <h3 className="font-display font-semibold text-white text-sm uppercase tracking-wide">2. Criativo</h3>
+        <div className={`bg-card border border-border rounded-xl p-5 space-y-4 ${tab === 'mensagem' ? '' : 'hidden'}`}>
+          <h3 className="font-display font-semibold text-white text-sm uppercase tracking-wide">Mensagem</h3>
 
           {/* Agente Criativo: gera a campanha a partir da oferta */}
           <div className="bg-accent/5 border border-accent/20 rounded-xl p-4 space-y-3">
@@ -571,10 +600,26 @@ export default function NewCampaign() {
                   </select>
                 </div>
                 {creativeError && <p className="text-xs text-red-500 font-body">{creativeError}</p>}
-                {creativeDone && <p className="text-xs text-success font-body font-semibold">Pronto — preenchemos mensagem, follow-up e botões abaixo. Revise na prévia ao lado antes de agendar.</p>}
+                {creativeDone && <p className="text-xs text-success font-body font-semibold">Pronto! Veja as variações geradas abaixo e use a que preferir — a prévia ao lado mostra na hora.</p>}
+                {creativeSuggestions.length > 0 && (
+                  <div className="space-y-2">
+                    {creativeSuggestions.map((s, i) => (
+                      <div key={i} className="bg-card border border-border rounded-lg px-3.5 py-2.5 flex items-start gap-3">
+                        <p className="text-xs font-body text-ink flex-1 leading-relaxed">
+                          <span className="font-mono text-[10px] text-muted block mb-0.5">VARIAÇÃO {creativeSuggestions.length - i}{s.title ? ` · ${s.title}` : ''}</span>
+                          {s.caption}
+                        </p>
+                        <button type="button" onClick={() => applySuggestion(s)}
+                          className="btn-press shrink-0 text-[11px] font-display font-bold bg-accent/10 text-accent border border-accent/25 px-2.5 py-1.5 rounded-lg hover:bg-accent hover:text-on-accent transition-colors">
+                          Usar esta
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <button type="button" onClick={generateCreative} disabled={creativeLoading}
                   className="btn-press w-full bg-accent hover:bg-accent-dim disabled:opacity-50 text-on-accent font-display font-bold py-3 rounded-xl text-sm transition-colors flex items-center justify-center gap-2">
-                  <Sparkles size={15} /> {creativeLoading ? 'Gerando…' : 'Gerar campanha com IA'}
+                  <Sparkles size={15} /> {creativeLoading ? 'Gerando…' : creativeSuggestions.length ? 'Gerar outras variações' : 'Gerar campanha com IA'}
                 </button>
               </div>
             ) : (
@@ -610,7 +655,7 @@ export default function NewCampaign() {
             <input type="url" value={imageUrlInput} onChange={e => { setImageUrlInput(e.target.value); if (e.target.value) { setImageFile(null); setImagePreview(null) } }}
               placeholder="Cola aqui o link de uma imagem (ex: copiado da página Criativos)"
               className="w-full bg-surface border border-border rounded-lg px-4 py-2.5 text-sm text-white font-body placeholder-muted/50 focus:outline-none focus:border-accent transition-colors" />
-            <p className="text-xs text-muted font-body mt-1.5">Prefere reaproveitar uma imagem já enviada? Sobe em <strong className="text-white">Criativos</strong>, copia o link e cola aqui — ou anexa um arquivo novo acima.</p>
+            <p className="text-xs text-muted font-body mt-1.5">Já enviou uma imagem? Suba em <strong className="text-white">Criativos</strong>, copie o link e cole aqui — ou anexe um arquivo novo.</p>
           </div>
           <div>
             <label className="block text-xs text-muted font-body mb-1.5">Mensagem *</label>
@@ -619,16 +664,15 @@ export default function NewCampaign() {
               className="w-full bg-surface border border-border rounded-lg px-4 py-3 text-sm text-white font-body placeholder-muted/50 focus:outline-none focus:border-accent transition-colors resize-none" />
             <p className="text-xs text-muted font-body mt-1">{form.caption.length} caracteres</p>
             <div className="bg-surface rounded-lg p-3 mt-2 space-y-1">
-              <p className="text-xs text-white font-body font-medium">💡 Variação de mensagem (recomendado para listas grandes)</p>
-              <p className="text-xs text-muted font-body"><code className="text-accent">{'{{nome}}'}</code> vira o nome do contato. <code className="text-accent">{'{opção1|opção2|opção3}'}</code> escolhe uma das opções aleatoriamente para cada pessoa — assim ninguém recebe exatamente a mesma frase, o que ajuda a não parecer disparo em massa pro WhatsApp.</p>
-              <p className="text-xs text-muted font-body">Ex: <code className="text-accent">{'{Oi|Olá}, {{nome}}! {Tudo bem?|Como vai?}'}</code></p>
+              <p className="text-xs text-white font-body font-medium">Variação por pessoa (recomendado)</p>
+              <p className="text-xs text-muted font-body"><code className="text-accent">{'{{nome}}'}</code> = nome do contato · <code className="text-accent">{'{Oi|Olá}'}</code> sorteia uma opção por pessoa. Ninguém recebe a frase idêntica.</p>
             </div>
           </div>
         </div>
 
         {/* Agendamento */}
-        <div className="bg-card border border-border rounded-xl p-5 space-y-4">
-          <h3 className="font-display font-semibold text-white text-sm uppercase tracking-wide">3. Quando enviar</h3>
+        <div className={`bg-card border border-border rounded-xl p-5 space-y-4 ${tab === 'quando' ? '' : 'hidden'}`}>
+          <h3 className="font-display font-semibold text-white text-sm uppercase tracking-wide">Quando enviar</h3>
           <div className="grid grid-cols-2 gap-3">
             {[
               { value: 'scheduled', icon: Calendar, label: 'Agendado', desc: 'Em data específica' },
@@ -675,12 +719,11 @@ export default function NewCampaign() {
             </div>
             {filteredContacts.length > 0 && (
               <div className="bg-surface rounded-xl p-4 space-y-1">
-                <p className="text-xs text-muted font-body">📊 Com {form.daily_limit} contatos/dia:</p>
-                <p className="text-sm text-white font-body">→ {estimatedDays} dia(s) ({estimatedWeeks} semana(s)) para enviar para todos os {filteredContacts.length} contatos</p>
+                <p className="text-sm text-white font-body">Com {form.daily_limit}/dia: {estimatedDays} dia(s) ({estimatedWeeks} semana(s)) para os {filteredContacts.length} contatos</p>
               </div>
             )}
             <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">
-              <p className="text-amber-200 text-xs font-body">⚠️ Trava em no máximo {DAILY_CAP} mensagens por dia por número — mesmo somando com outras campanhas ou automações ativas ao mesmo tempo — pra esse número nunca correr risco de bloqueio no WhatsApp. Desse total, o disparo em massa usa no máximo {DAILY_CAP - 10}/dia — as últimas 10 vagas ficam reservadas pra responder automaticamente quem interagir na hora (ex: clicar "eu quero").</p>
+              <p className="text-amber-700 font-medium text-xs font-body">Máx. {DAILY_CAP}/dia por número, somando todas as campanhas. O disparo em massa usa até {DAILY_CAP - 10}/dia — 10 vagas ficam pras respostas automáticas de quem interagir.</p>
             </div>
           </div>
 
@@ -708,7 +751,7 @@ export default function NewCampaign() {
                   </select>
                 </div>
               </div>
-              <p className="text-xs text-muted font-body mt-1.5">Ex: clínica que atende das 9h às 17h — as mensagens do dia saem espalhadas nesse intervalo (proporcional ao horário), não tudo de uma vez às 9h em ponto.</p>
+              <p className="text-xs text-muted font-body mt-1.5">Ex.: clínica das 9h às 17h — as mensagens saem espalhadas nesse intervalo, não tudo às 9h.</p>
             </div>
             <label className="flex items-center gap-2 cursor-pointer">
               <input type="checkbox" checked={form.weekdays_only} onChange={e => setForm(f => ({ ...f, weekdays_only: e.target.checked }))} className="accent-accent" />
@@ -733,9 +776,9 @@ export default function NewCampaign() {
         </div>
 
         {/* Respostas rápidas (opcional) */}
-        <div className="bg-card border border-border rounded-xl p-5 space-y-4">
+        <div className={`bg-card border border-border rounded-xl p-5 space-y-4 ${tab === 'extras' ? '' : 'hidden'}`}>
           <div className="flex items-center justify-between">
-            <h3 className="font-display font-semibold text-white text-sm uppercase tracking-wide">4. Respostas rápidas (opcional)</h3>
+            <h3 className="font-display font-semibold text-white text-sm uppercase tracking-wide">Botões de resposta rápida</h3>
             <label className="flex items-center gap-2 cursor-pointer">
               <span className="text-xs text-muted font-body">{wantsQuickReplies ? 'Sim' : 'Não'}</span>
               <div onClick={() => setWantsQuickReplies(v => !v)}
@@ -822,9 +865,9 @@ export default function NewCampaign() {
         </div>
 
         {/* Follow-up automático (opcional) */}
-        <div className="bg-card border border-border rounded-xl p-5 space-y-4">
+        <div className={`bg-card border border-border rounded-xl p-5 space-y-4 ${tab === 'extras' ? '' : 'hidden'}`}>
           <div className="flex items-center justify-between">
-            <h3 className="font-display font-semibold text-white text-sm uppercase tracking-wide">5. Follow-up automático (opcional)</h3>
+            <h3 className="font-display font-semibold text-white text-sm uppercase tracking-wide">Lembrete automático (follow-up)</h3>
             <label className="flex items-center gap-2 cursor-pointer">
               <span className="text-xs text-muted font-body">{wantsFollowUp ? 'Sim' : 'Não'}</span>
               <div onClick={() => setWantsFollowUp(v => !v)}
@@ -833,7 +876,7 @@ export default function NewCampaign() {
               </div>
             </label>
           </div>
-          <p className="text-xs text-muted font-body -mt-2">Manda uma segunda mensagem sozinho, alguns dias depois, só pra quem <strong className="text-white">não respondeu nada</strong> desde o disparo principal. (A tela de Automations ainda vai passar por uma revisão — por enquanto, configure o follow-up direto por aqui.)</p>
+          <p className="text-xs text-muted font-body -mt-2">Manda uma segunda mensagem sozinho, alguns dias depois, só pra quem <strong className="text-white">não respondeu nada</strong> desde o disparo principal.</p>
 
           {wantsFollowUp && (
             <div className="space-y-4 pt-2 border-t border-border">
@@ -899,8 +942,13 @@ export default function NewCampaign() {
         </div>
 
         {/* Confirmar */}
-        <div className="bg-card border border-border rounded-xl p-5 space-y-4">
-          <h3 className="font-display font-semibold text-white text-sm uppercase tracking-wide">6. Confirmar</h3>
+        <div className={`bg-card border border-border rounded-xl p-5 space-y-4 ${tab === 'revisar' ? '' : 'hidden'}`}>
+          <h3 className="font-display font-semibold text-white text-sm uppercase tracking-wide">Revisar e agendar</h3>
+          {(!form.number_id || filteredContacts.length === 0) && (
+            <p className="text-xs font-body text-gold bg-gold/10 border border-gold/25 rounded-lg px-3 py-2">
+              {!form.number_id ? 'Falta escolher o número na aba Mensagem.' : 'Nenhum contato no público escolhido — volte na aba Mensagem e ajuste tags/número.'}
+            </p>
+          )}
           <div className="bg-surface rounded-xl p-4 space-y-2">
             <div className="flex justify-between text-sm font-body"><span className="text-muted">Loja</span><span className="text-white">{selectedNumber?.label || '—'}</span></div>
             <div className="flex justify-between text-sm font-body"><span className="text-muted">Total de contatos</span><span className="text-accent font-medium">{filteredContacts.length}</span></div>
