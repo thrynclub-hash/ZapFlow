@@ -20,6 +20,7 @@ const Privacidade = lazy(() => import('./pages/Privacidade'))
 const CookiesPage = lazy(() => import('./pages/Cookies'))
 const ContratoAssinatura = lazy(() => import('./pages/ContratoAssinatura'))
 const Login = lazy(() => import('./pages/Login'))
+const Cadastro = lazy(() => import('./pages/Cadastro'))
 const AdminLogin = lazy(() => import('./pages/AdminLogin'))
 const ResetPassword = lazy(() => import('./pages/ResetPassword'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -98,6 +99,7 @@ export default function App() {
         <Route path="/cookies" element={<CookiesPage />} />
         <Route path="/contrato-assinatura" element={<ContratoAssinatura />} />
         <Route path="/login" element={isAuthenticated && !isAdmin ? <Navigate to={isReseller ? '/reseller' : '/dashboard'} /> : <Login />} />
+        <Route path="/cadastro" element={isAuthenticated && !isAdmin ? <Navigate to="/dashboard" replace /> : <Cadastro />} />
         <Route path="/admin/login" element={isAdmin ? <Navigate to="/admin" /> : <AdminLogin />} />
         <Route path="/reset-password" element={<ResetPassword />} />
 

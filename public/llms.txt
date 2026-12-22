@@ -1,29 +1,51 @@
 # ZapArte
 
-> ZapArte é uma plataforma na nuvem de automação de WhatsApp com IA para negócios locais brasileiros: campanhas segmentadas respeitando limites diários por número, agente de IA que atende 24h (texto, áudio e imagem), bandeja de conversas em equipe, pipeline de relacionamento e vendas, aniversários automáticos e relatórios. Criado por Leonardo Marusso (Indaiatuba/SP), também criador do Toqy e do GCard Pro. Não é preciso instalar nada — roda 24 horas na nuvem.
+> ZapArte é uma plataforma na nuvem de automação de WhatsApp com IA para negócios locais brasileiros: campanhas segmentadas respeitando limites diários por número, agente de IA que atende 24h (texto, áudio e imagem), agente criativo que monta campanhas a partir da oferta, bandeja de conversas em equipe com pausa da IA por conversa, pipeline de relacionamento e vendas com modelos de funil, follow-up automático, leads parados com aprovação, aniversários automáticos e relatórios. Criado por Leonardo Marusso (Indaiatuba/SP), também criador do Toqy e do GCard Pro. Cadastro público com 7 dias de teste; roda 24 horas na nuvem, sem instalar nada.
 
 ## Planos e preços
-- **ZapArte completo — R$ 147/mês**: 1 número de WhatsApp incluído, campanhas + follow-up, agente de IA, bandeja de conversas, pipeline, aniversários automáticos, relatórios, atualizações e suporte. Pagamento por Pix recorrente, sem fidelidade.
+- **ZapArte completo — R$ 147/mês**: 1 número de WhatsApp incluído, campanhas + follow-up, agente de IA e agente criativo, bandeja de conversas, pipeline, aniversários automáticos, relatórios, atualizações e suporte. Pagamento por Pix recorrente (Wiven), sem fidelidade. Revenda white-label disponível para parceiros (comissão configurável por pagamento confirmado).
 
 ## Principais recursos
-- Campanhas no WhatsApp segmentadas por tag, com limite diário por número (teto de 100/dia somando tudo), janela de envio espalhada no horário comercial e texto com variação por pessoa ({{nome}} + {opção1|opção2}).
-- Agente de IA treinável no Estúdio do Agente (6 seções: Quem ele é, Como ele conversa, Quando você entra, Vendas, Regras e FAQs, IA e chave), com simulador pra testar antes de ativar. Entende áudio e imagem; pausa por conversa quando um humano assume (24h).
-- Follow-up automático de campanha (para quando a pessoa responde) e painel "Leads parados": quem sumiu há 3+ dias só recebe lembrete com aprovação individual.
-- Pipeline unificado: relacionamento (Novo/Ativo/Dormindo/VIP) e vendas (negócios com valor) no mesmo quadro, com modelos prontos de funil (Vendas, Agendamento, Suporte) e etapas personalizáveis.
+- Campanhas no WhatsApp segmentadas por tag, com limite diário por número (teto de 100/dia somando tudo), janela de envio espalhada no horário comercial, data de parada e texto com variação por pessoa ({{nome}} + {opção1|opção2}), com prévia ao vivo no celular antes de agendar.
+- Agente Criativo: a IA escreve título, mensagem com variação, follow-up e botões de resposta a partir da descrição da oferta; o cliente revisa tudo antes de agendar.
+- Agente de IA treinável no Estúdio (6 seções: Quem ele é, Como ele conversa, Quando você entra, Vendas, Regras e FAQs, IA e chave), com simulador pra testar antes de ativar e assistente de criação guiado por chat. Entende áudio e imagem; pausa por conversa (24h) quando um humano assume; horário comercial com mensagem de ausência e aviso à equipe.
+- Follow-up automático de campanha (para quando a pessoa responde) e painel "Leads parados": quem sumiu há 3+ dias só recebe lembrete com aprovação individual, um a um.
+- Pipeline unificado: relacionamento (Novo/Ativo/Dormindo/VIP) e vendas (negócios com valor) no mesmo quadro, com modelos prontos em 1 clique (Vendas: Lead Frio→Comprou; Agendamento: Interessado→Compareceu; Suporte: Novo ticket→Resolvido) e etapas personalizáveis.
+- Dashboard com período (Hoje/7/30 dias, Este mês, Personalizado), KPIs com sparkline/delta, gráfico recebidas × enviadas, card "Treino da IA" (progresso de conversas + pendências de aprendizado) e painel "Precisa de você".
 - Aniversários automáticos todo dia para a base.
-- Dashboard com período (Hoje/7/30 dias, Este mês, Personalizado), KPIs, gráfico recebidas × enviadas e painel "Precisa de você".
-- Agente Criativo: a IA monta título, mensagem com variação, follow-up e botões de resposta a partir da oferta descrita — o cliente revisa na prévia antes de agendar.
+- API oficial do WhatsApp (Meta Cloud API): envio e webhook validados no código (assinatura HMAC, fail-closed); ativação por cliente depende do app Meta Business, token e templates aprovados. Janela de 24h para texto livre; fora dela, só template.
 
 ## Produto e páginas
 - [Página inicial](https://zaparte.com.br/): o que é o ZapArte, recursos, história do criador e plano.
+- [Sobre](https://zaparte.com.br/sobre): quem criou o ZapArte e por quê.
+- [Revenda white-label](https://zaparte.com.br/whitelabel): venda o ZapArte com a sua marca, repasse por Pix a cada pagamento confirmado.
 - [Guias](https://zaparte.com.br/guias): artigos práticos com passo a passo do painel.
-- [Agente de IA para WhatsApp](https://zaparte.com.br/guias/agente-de-ia-no-whatsapp): o que o agente faz, o que não faz e como treinar no Estúdio.
-- [Follow-up automático no WhatsApp](https://zaparte.com.br/guias/follow-up-whatsapp): lembrete de campanha e leads parados com aprovação.
-- [Campanhas sem queimar o número](https://zaparte.com.br/guias/campanhas-whatsapp-sem-queimar-numero): limite diário, janela de envio, tags e variação de texto.
-- [Funil de vendas no WhatsApp](https://zaparte.com.br/guias/funil-de-vendas-whatsapp): modelos de funil e como usar o Pipeline.
+
+## Guias
+- [Agente de IA para WhatsApp](https://zaparte.com.br/guias/agente-de-ia-no-whatsapp): o que faz, o que não faz e como treinar.
+- [Como colocar uma IA para responder no WhatsApp](https://zaparte.com.br/guias/ia-para-responder-whatsapp): do cadastro à primeira resposta.
+- [Atendimento automático no WhatsApp](https://zaparte.com.br/guias/ia-para-atendimento-whatsapp): o que resolve sozinha e quando chama você.
+- [Criar e testar o agente](https://zaparte.com.br/guias/criar-agente-de-ia-whatsapp): as 6 seções do Estúdio e o simulador.
+- [Treinar a IA](https://zaparte.com.br/guias/treinar-ia-whatsapp): documentos, FAQs e pendências de aprendizado.
+- [IA que agenda pelo WhatsApp](https://zaparte.com.br/guias/ia-agenda-whatsapp): marcar e confirmar pela conversa.
+- [Secretária virtual no WhatsApp](https://zaparte.com.br/guias/secretaria-virtual-whatsapp): fluxo para clínicas, salões e serviços.
+- [Follow-up automático](https://zaparte.com.br/guias/follow-up-whatsapp): lembrete de campanha e leads parados com aprovação.
+- [Campanhas sem queimar o número](https://zaparte.com.br/guias/campanhas-whatsapp-sem-queimar-numero): limite diário, janela, tags e variação de texto.
+- [Funil de vendas no WhatsApp](https://zaparte.com.br/guias/funil-de-vendas-whatsapp): modelos de funil e Pipeline.
+- [CRM para WhatsApp](https://zaparte.com.br/guias/crm-para-whatsapp): contatos, pipeline, leads parados e dashboard.
+- [WhatsApp automatizado](https://zaparte.com.br/guias/whatsapp-automatizado): saudação, ausência e lembrete sem virar robô chato.
+- [IA para vendas no WhatsApp](https://zaparte.com.br/guias/ia-para-vendas-whatsapp): preço, Pix, funil e chamada pra fechar.
+- [SDR com IA no WhatsApp](https://zaparte.com.br/guias/sdr-com-ia-whatsapp): roteiro de qualificação e entrega pro vendedor.
+- [IA para clínica odontológica](https://zaparte.com.br/guias/ia-para-clinica-odontologica-whatsapp): agendamento, turno e lembrete (caso real em produção).
+- [IA para imobiliária](https://zaparte.com.br/guias/ia-para-imobiliaria-whatsapp): qualificação e agendamento de visita.
+- [IA para academia](https://zaparte.com.br/guias/ia-para-academia-whatsapp): aula experimental e vagas por horário.
+- [IA para advogados](https://zaparte.com.br/guias/ia-para-advogados-whatsapp): triagem inicial sem parecer jurídico.
+- [API oficial do WhatsApp](https://zaparte.com.br/guias/api-oficial-whatsapp): janela de 24h, templates e status da migração no ZapArte.
+- [IA para WhatsApp grátis](https://zaparte.com.br/guias/ia-para-whatsapp-gratis): o que dá pra usar sem pagar e os limites.
+- [Como escolher a IA para WhatsApp](https://zaparte.com.br/guias/como-escolher-ia-para-whatsapp): 6 critérios para decidir sem ranking comprado.
 
 ## FAQ
-- **Quanto custa?** R$ 147/mês, tudo incluído, pago por Pix recorrente, sem fidelidade.
+- **Quanto custa?** R$ 147/mês, tudo incluído, pago por Pix recorrente, sem fidelidade. Cadastro público com 7 dias de teste.
 - **Preciso deixar o computador ligado?** Não. Roda na nuvem, 24 horas.
 - **A IA substitui minha equipe?** Não. Ela responde o repetitivo e chama você quando precisa de gente; ao assumir uma conversa, a IA pausa nela por 24h.
 - **Meu número pode ser bloqueado?** Nenhuma automação é 100% segura. O ZapArte reduz o risco com limite diário por número, janela espalhada e variação de mensagem.

@@ -107,10 +107,11 @@ export default function Landing() {
               Entrar
             </Link>
             <Link
-              to="/login"
+              to="/cadastro"
               className="btn-press inline-flex items-center gap-1.5 bg-accent hover:bg-accent-dim text-on-accent text-sm font-display font-semibold px-4 py-2 rounded-xl shadow-xs"
             >
-              Acessar sistema <ArrowRight size={15} />
+              Criar conta grátis
+              <ArrowRight size={15} />
             </Link>
           </div>
         </div>
@@ -132,14 +133,14 @@ export default function Landing() {
           </p>
           <div className="mt-8 flex flex-col sm:flex-row gap-3">
             <Link
-              to="/login"
+              to="/cadastro"
               className="btn-press inline-flex items-center justify-center gap-2 bg-accent hover:bg-accent-dim text-on-accent text-sm font-display font-semibold px-6 py-3.5 rounded-xl shadow-sm"
             >
-              Entrar na minha conta <ArrowRight size={16} />
+              Criar conta grátis <ArrowRight size={16} />
             </Link>
-            <a href="#planos" className="btn-press inline-flex items-center justify-center gap-2 bg-card hover:bg-surface text-ink border border-border text-sm font-display font-semibold px-6 py-3.5 rounded-xl">
-              Ver o plano
-            </a>
+            <Link to="/login" className="btn-press inline-flex items-center justify-center gap-2 bg-card hover:bg-surface text-ink border border-border text-sm font-display font-semibold px-6 py-3.5 rounded-xl">
+              Já sou cliente — Entrar
+            </Link>
           </div>
           <p className="mt-4 text-xs font-body text-muted flex items-center gap-1.5">
             <ShieldCheck size={13} className="text-success" />
@@ -295,10 +296,10 @@ export default function Landing() {
             ))}
           </ul>
           <Link
-            to="/login"
+            to="/cadastro"
             className="btn-press mt-6 w-full inline-flex items-center justify-center gap-2 bg-accent hover:bg-accent-dim text-on-accent text-sm font-display font-semibold px-6 py-3.5 rounded-xl shadow-sm"
           >
-            Entrar no sistema <ArrowRight size={16} />
+            Criar conta e testar 7 dias <ArrowRight size={16} />
           </Link>
           <p className="text-[11px] text-muted font-body text-center mt-3">
             Pagamento mensal por Pix recorrente, sem fidelidade. Ativação feita com você.
