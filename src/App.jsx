@@ -13,6 +13,8 @@ import Layout from './components/Layout'
 const Landing = lazy(() => import('./pages/Landing'))
 const Guias = lazy(() => import('./pages/Guias'))
 const GuiaArtigo = lazy(() => import('./pages/GuiaArtigo'))
+const Sobre = lazy(() => import('./pages/Sobre'))
+const Whitelabel = lazy(() => import('./pages/Whitelabel'))
 const Termos = lazy(() => import('./pages/Termos'))
 const Privacidade = lazy(() => import('./pages/Privacidade'))
 const CookiesPage = lazy(() => import('./pages/Cookies'))
@@ -89,6 +91,8 @@ export default function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/guias" element={<Guias />} />
         <Route path="/guias/:slug" element={<GuiaArtigo />} />
+        <Route path="/sobre" element={<Sobre />} />
+        <Route path="/whitelabel" element={<Whitelabel />} />
         <Route path="/termos" element={<Termos />} />
         <Route path="/privacidade" element={<Privacidade />} />
         <Route path="/cookies" element={<CookiesPage />} />

@@ -96,8 +96,9 @@ export default function Landing() {
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-body text-muted">
             <a href="#recursos" className="hover:text-ink transition-colors">Recursos</a>
-            <a href="#quem-criou" className="hover:text-ink transition-colors">Quem criou</a>
+            <Link to="/sobre" className="hover:text-ink transition-colors">Quem criou</Link>
             <a href="#planos" className="hover:text-ink transition-colors">Planos</a>
+            <Link to="/whitelabel" className="hover:text-ink transition-colors">Revenda</Link>
             <Link to="/guias" className="hover:text-ink transition-colors">Guias</Link>
           </nav>
 
@@ -329,6 +330,8 @@ export default function Landing() {
             <p>© {new Date().getFullYear()} ZapArte · Leonardo Marusso. Todos os direitos reservados.</p>
           </div>
           <div className="flex items-center gap-5">
+            <Link to="/sobre" className="hover:text-ink transition-colors">Sobre</Link>
+            <Link to="/whitelabel" className="hover:text-ink transition-colors">Revenda</Link>
             <Link to="/guias" className="hover:text-ink transition-colors">Guias</Link>
             <Link to="/termos" className="hover:text-ink transition-colors">Termos</Link>
             <Link to="/privacidade" className="hover:text-ink transition-colors">Privacidade</Link>
