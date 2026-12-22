@@ -602,7 +602,7 @@ export default function NewCampaign() {
               </p>
               <div onClick={() => setCreativeOpen(v => !v)}
                 className={`w-10 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${creativeOpen ? 'bg-accent' : 'bg-border'}`}>
-                <div className={`w-4 h-4 bg-white rounded-full absolute top-1 transition-all ${creativeOpen ? 'left-5' : 'left-1'}`} />
+                <div className={`w-4 h-4 bg-pure-white rounded-full absolute top-1 transition-all ${creativeOpen ? 'left-5' : 'left-1'}`} />
               </div>
             </div>
             {creativeOpen ? (
@@ -819,7 +819,7 @@ export default function NewCampaign() {
               <span className="text-xs text-muted font-body">{wantsTriggerFlow ? 'Sim' : 'Não'}</span>
               <div onClick={() => setWantsTriggerFlow(v => !v)}
                 className={`w-10 h-6 rounded-full transition-colors relative cursor-pointer ${wantsTriggerFlow ? 'bg-accent' : 'bg-border'}`}>
-                <div className={`w-4 h-4 bg-white rounded-full absolute top-1 transition-all ${wantsTriggerFlow ? 'left-5' : 'left-1'}`} />
+                <div className={`w-4 h-4 bg-pure-white rounded-full absolute top-1 transition-all ${wantsTriggerFlow ? 'left-5' : 'left-1'}`} />
               </div>
             </label>
           </div>
@@ -1087,7 +1087,7 @@ export default function NewCampaign() {
                 {wantsQuickReplies && quickReplies.filter(q => q.label.trim()).length > 0 && (
                   <div className="border-t border-ink/10 px-2 py-2 space-y-1.5">
                     {quickReplies.filter(q => q.label.trim()).map((q, i) => (
-                      <div key={i} className="text-center text-[12px] font-body font-medium text-[#00A5F4] bg-white/70 rounded-lg py-1.5 px-2">
+                      <div key={i} className="text-center text-[12px] font-body font-medium text-[#00A5F4] bg-pure-white/70 rounded-lg py-1.5 px-2">
                         {q.label}
                       </div>
                     ))}

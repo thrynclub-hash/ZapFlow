@@ -282,7 +282,7 @@ export default function Dashboard() {
     ...(hasIa ? [{ label: 'Agente de IA', desc: 'Configurar atendimento 24h', to: '/ai-agent', icon: Bot }] : []),
   ]
 
-  const firstName = (activeClient?.name || '').split(' ')[0] || 'bem-vindo'
+  const firstName = activeClient?.name || 'bem-vindo'
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
@@ -362,7 +362,7 @@ export default function Dashboard() {
               Responda 8 perguntinhas rápidas — negócio, objetivo, preço e tom — e sua IA nasce pronta pra testar no simulador.
             </p>
           </div>
-          <Link to="/onboarding-agente" className="btn-press shrink-0 inline-flex items-center gap-2 bg-white text-accent font-display font-bold px-5 py-3 rounded-xl text-sm shadow-xs hover:gap-3 transition-all">
+          <Link to="/onboarding-agente" className="btn-press shrink-0 inline-flex items-center gap-2 bg-pure-white text-accent font-display font-bold px-5 py-3 rounded-xl text-sm shadow-xs hover:gap-3 transition-all">
             <Sparkles size={15} /> Criar com o assistente <ArrowRight size={15} />
           </Link>
         </div>

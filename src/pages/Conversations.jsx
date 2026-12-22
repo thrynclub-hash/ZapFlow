@@ -448,13 +448,13 @@ export default function Conversations() {
                   <div
                     className={`p-3 rounded-2xl space-y-2 leading-relaxed ${
                       isMe
-                        ? 'bg-accent text-white rounded-tr-xs'
+                        ? 'bg-accent text-on-accent rounded-tr-xs'
                         : 'bg-surface border border-border text-ink rounded-tl-xs'
                     }`}
                   >
                     {/* Badge indicando se foi a IA ou o Humano */}
                     {isMe && (
-                      <span className={`text-[9px] font-mono uppercase block font-semibold ${msg.sender === 'ai' ? 'text-white/80' : 'text-emerald-200'}`}>
+                      <span className={`text-[9px] font-mono uppercase block font-semibold ${msg.sender === 'ai' ? 'text-[#ffffffcc]' : 'text-emerald-200'}`}>
                         {msg.sender === 'ai' ? '🤖 Resposta da IA Sofia' : '👤 Atendente Humano'}
                       </span>
                     )}
@@ -480,7 +480,7 @@ export default function Conversations() {
                       </div>
                     )}
 
-                    <span className={`text-[9px] block text-right font-mono ${isMe ? 'text-white/70' : 'text-muted'}`}>
+                    <span className={`text-[9px] block text-right font-mono ${isMe ? 'text-[#ffffffb3]' : 'text-muted'}`}>
                       {msg.time}
                     </span>
                   </div>

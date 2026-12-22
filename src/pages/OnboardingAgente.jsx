@@ -222,11 +222,11 @@ export default function OnboardingAgente() {
   }
 
   const chipCls = (active) =>
-    `btn-press px-3.5 py-2 rounded-full text-[13px] font-body border transition-colors ${active ? 'bg-accent text-on-accent border-accent font-semibold' : 'bg-card border-border text-ink hover:border-accent/50'}`
-  const inputCls = "w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm text-ink font-body placeholder-muted/50 focus:outline-none focus:border-accent"
+    `btn-press px-3.5 py-2 rounded-full text-[13px] font-body border transition-colors ${active ? 'bg-success text-pure-white border-success font-semibold' : 'bg-white/5 border-white/25 text-[#F6F4EF] hover:border-white/60'}`
+  const inputCls = "w-full bg-white/10 border border-white/20 rounded-xl px-3.5 py-2.5 text-sm text-[#F6F4EF] font-body placeholder-[#F6F4EF]/40 focus:outline-none focus:border-success"
   const continueBtn = (label, onClick, disabled) => (
     <button type="button" onClick={onClick} disabled={disabled}
-      className="btn-press bg-success hover:opacity-90 disabled:opacity-40 text-white font-display font-bold px-5 py-2.5 rounded-xl text-sm transition-all">
+      className="btn-press bg-success hover:opacity-90 disabled:opacity-40 text-pure-white font-display font-bold px-5 py-2.5 rounded-xl text-sm transition-all">
       {label}
     </button>
   )
@@ -268,7 +268,7 @@ export default function OnboardingAgente() {
       </div>
 
       {/* Painel do passo atual */}
-      <div className="bg-card border border-border rounded-3xl p-5 shadow-xs space-y-4">
+      <div className="bg-ink border border-ink rounded-3xl p-5 shadow-md space-y-4 text-[#F6F4EF]">
         {step === 0 && (
           <>
             <div className="flex flex-wrap gap-2">
@@ -289,7 +289,7 @@ export default function OnboardingAgente() {
           <div className="space-y-3">
             <input value={businessName} onChange={e => setBusinessName(e.target.value)} placeholder="Nome do seu negócio" className={inputCls} />
             <div>
-              <label className="block text-xs font-body text-muted mb-1.5">Como ela vai se chamar?</label>
+              <label className="block text-xs font-body text-[#F6F4EF]/70 mb-1.5">Como ela vai se chamar?</label>
               <input value={agentName} onChange={e => setAgentName(e.target.value)} placeholder="Ex.: Ana" className={inputCls} />
               <div className="flex flex-wrap gap-2 mt-2">
                 {NAME_SUGGESTIONS.map((n) => (
@@ -303,7 +303,7 @@ export default function OnboardingAgente() {
 
         {step === 2 && (
           <div className="space-y-3">
-            <p className="text-xs font-body text-muted">Começar com um modelo:</p>
+            <p className="text-xs font-body text-[#F6F4EF]/70">Começar com um modelo:</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => setBusinessDesc(`Somos uma ${segment.toLowerCase()} em __. Atendemos __.`)} className={chipCls(false)}>
                 Somos de ___, em ___. Atendemos ___.
@@ -315,7 +315,7 @@ export default function OnboardingAgente() {
             <textarea value={businessDesc} onChange={e => setBusinessDesc(e.target.value)} rows={3}
               placeholder="Escreva com suas palavras ou comece por um modelo…" className={inputCls + " resize-none"} />
             <div className="flex items-center gap-3">
-              <button type="button" onClick={() => submitDesc(true)} className="btn-press px-4 py-2.5 rounded-xl text-sm font-body border border-border text-muted hover:text-ink transition-colors">Pular por agora</button>
+              <button type="button" onClick={() => submitDesc(true)} className="btn-press px-4 py-2.5 rounded-xl text-sm font-body border border-white/25 text-[#F6F4EF]/80 hover:text-pure-white transition-colors">Pular por agora</button>
               {continueBtn('Continuar', () => submitDesc(false), !businessDesc.trim())}
             </div>
           </div>
@@ -329,7 +329,7 @@ export default function OnboardingAgente() {
               ))}
             </div>
             <div>
-              <p className="text-xs font-body text-muted mb-2">Antes de te chamar, ela pergunta:</p>
+              <p className="text-xs font-body text-[#F6F4EF]/70 mb-2">Antes de te chamar, ela pergunta:</p>
               <div className="flex flex-wrap gap-2">
                 {ASK_FIELDS.map((f) => (
                   <button key={f} type="button" onClick={() => toggleIn(askFields, setAskFields, f)} className={chipCls(askFields.includes(f))}>
@@ -394,12 +394,12 @@ export default function OnboardingAgente() {
             </div>
             {handoff === 'Chama você' && (
               <div>
-                <label className="block text-xs font-body text-muted mb-1.5">Em qual WhatsApp ela te avisa?</label>
+                <label className="block text-xs font-body text-[#F6F4EF]/70 mb-1.5">Em qual WhatsApp ela te avisa?</label>
                 <div className="flex gap-2">
                   <input value={handoffDetail} onChange={e => setHandoffDetail(e.target.value)} placeholder="19999999999" inputMode="tel" className={inputCls} />
                   {continueBtn('Continuar', submitHandoff, !handoffDetail.trim())}
                 </div>
-                <p className="text-[11px] font-body text-muted mt-1.5">Vale também quando perguntarem um preço que ela não tem.</p>
+                <p className="text-[11px] font-body text-[#F6F4EF]/60 mt-1.5">Vale também quando perguntarem um preço que ela não tem.</p>
               </div>
             )}
             {handoff === 'Indica outro canal' && (
@@ -415,32 +415,32 @@ export default function OnboardingAgente() {
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => {}} className={chipCls(!!siteLink)}>Link do site</button>
-              <span className="text-xs font-body text-muted self-center">Cole abaixo site (opcional) e um texto com o essencial: serviços, preços, regras.</span>
+              <span className="text-xs font-body text-[#F6F4EF]/70 self-center">Cole abaixo site (opcional) e um texto com o essencial: serviços, preços, regras.</span>
             </div>
             <input value={siteLink} onChange={e => setSiteLink(e.target.value)} placeholder="https://seusite.com.br (opcional)" className={inputCls} />
             <textarea value={knowledge} onChange={e => setKnowledge(e.target.value)} rows={4}
               placeholder="Cole um texto: roteiro de atendimento, perguntas mais feitas e respostas, tabela de preços…" className={inputCls + " resize-none"} />
-            {saveError && <p className="text-xs text-red-500 font-body">{saveError}</p>}
+            {saveError && <p className="text-xs text-red-300 font-body">{saveError}</p>}
             <div className="flex items-center gap-3 flex-wrap">
               <button type="button" onClick={() => saveAndFinish(false)} disabled={saving}
-                className="btn-press bg-success hover:opacity-90 disabled:opacity-40 text-white font-display font-bold px-5 py-2.5 rounded-xl text-sm transition-all flex items-center gap-2">
+                className="btn-press bg-success hover:opacity-90 disabled:opacity-40 text-pure-white font-display font-bold px-5 py-2.5 rounded-xl text-sm transition-all flex items-center gap-2">
                 <Check size={15} /> {saving ? 'Criando…' : 'Criar minha atendente'}
               </button>
               <button type="button" onClick={() => saveAndFinish(true)} disabled={saving}
-                className="btn-press px-4 py-2.5 rounded-xl text-sm font-body border border-border text-muted hover:text-ink transition-colors">Pular e criar mesmo assim</button>
+                className="btn-press px-4 py-2.5 rounded-xl text-sm font-body border border-white/25 text-[#F6F4EF]/80 hover:text-pure-white transition-colors">Pular e criar mesmo assim</button>
             </div>
           </div>
         )}
 
         {step === 9 && (
           <div className="flex flex-wrap gap-3">
-            <Link to="/ai-agent" className="btn-press inline-flex items-center gap-2 bg-success hover:opacity-90 text-white font-display font-bold px-5 py-2.5 rounded-xl text-sm transition-all">
+            <Link to="/ai-agent" className="btn-press inline-flex items-center gap-2 bg-success hover:opacity-90 text-pure-white font-display font-bold px-5 py-2.5 rounded-xl text-sm transition-all">
               <Send size={14} /> Testar no Estúdio
             </Link>
             <Link to="/ai-agent" className="btn-press inline-flex items-center gap-2 bg-card border border-border text-ink font-display font-semibold px-5 py-2.5 rounded-xl text-sm hover:border-accent/40 transition-colors">
               Ensinar agora <ArrowRight size={14} />
             </Link>
-            <Link to="/settings" className="btn-press inline-flex items-center gap-2 bg-accent/10 border border-accent/30 text-accent font-display font-semibold px-5 py-2.5 rounded-xl text-sm hover:bg-accent hover:text-on-accent transition-colors">
+            <Link to="/settings" className="btn-press inline-flex items-center gap-2 bg-white/10 border border-white/25 text-[#F6F4EF] font-display font-semibold px-5 py-2.5 rounded-xl text-sm hover:bg-white/20 transition-colors">
               Conectar meu WhatsApp <ArrowRight size={14} />
             </Link>
             <Link to="/dashboard" className="btn-press inline-flex items-center gap-2 bg-card border border-border text-muted font-display font-semibold px-5 py-2.5 rounded-xl text-sm hover:text-ink transition-colors">
