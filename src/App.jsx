@@ -33,6 +33,7 @@ const Automations = lazy(() => import('./pages/Automations'))
 const VisualAutomations = lazy(() => import('./pages/VisualAutomations'))
 const AiAgentStudio = lazy(() => import('./pages/AiAgentStudio'))
 const OnboardingAgente = lazy(() => import('./pages/OnboardingAgente'))
+const Desenvolvedores = lazy(() => import('./pages/Desenvolvedores'))
 const Reports = lazy(() => import('./pages/Reports'))
 const Creatives = lazy(() => import('./pages/Creatives'))
 const Settings = lazy(() => import('./pages/Settings'))
@@ -115,6 +116,7 @@ export default function App() {
           <Route path="conversations" element={<Conversations />} />
           <Route path="ai-agent" element={<AiAgentStudio />} />
           <Route path="onboarding-agente" element={<OnboardingAgente />} />
+          <Route path="desenvolvedores" element={<Desenvolvedores />} />
           <Route path="creatives" element={<Creatives />} />
           <Route path="automations" element={<VisualAutomations />} />
           <Route path="automations/legacy" element={<Automations />} />
