@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Phone, Plus, X, Trash2, DollarSign } from 'lucide-react'
+import { Phone, Plus, X, Trash2, DollarSign, Archive, Copy, Settings2, Sprout, Check } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import Modal from '../components/Modal'
@@ -196,6 +196,9 @@ function DealsBoard({ clientId }) {
   const [loading, setLoading] = useState(true)
   const [dragOverStage, setDragOverStage] = useState(null)
   const [editing, setEditing] = useState(null) // null fechado, {} nova, {id,...} editar
+  const [boardTab, setBoardTab] = useState('quadro') // 'quadro' | 'arquivados'
+  const [showStages, setShowStages] = useState(false)
+  const [showNutrition, setShowNutrition] = useState(false)
 
   // Etapas do funil (preset aplicado ou personalizado) — persistência local
   // por cliente; padrão = funil de vendas que já existia.
@@ -266,6 +269,22 @@ function DealsBoard({ clientId }) {
     await supabase.from('opportunities').update({ stage: nextStage, closed_at: closed ? new Date().toISOString() : null }).eq('id', opp.id)
   }
 
+  async function applyStages(newKeys, renames) {
+    for (const r of renames) {
+      await supabase.from('opportunities').update({ stage: r.to }).eq('client_id', clientId).eq('stage', r.from)
+    }
+    if (renames.length) {
+      setOpps(os => os.map(o => {
+        const hit = renames.find((x) => x.from === o.stage)
+        return hit ? { ...o, stage: hit.to } : o
+      }))
+    }
+    persistStages(newKeys, 'custom')
+    setShowStages(false)
+  }
+
+  const archivedOpps = opps.filter((o) => o.closed_at || CLOSED_STAGES.has(o.stage))
+
   const totalPipeline = useMemo(() => opps.filter(o => o.stage !== 'Perdido').reduce((s, o) => s + total(o), 0), [opps])
 
   if (loading) return <BoardSpinner />
@@ -318,6 +337,27 @@ function DealsBoard({ clientId }) {
         </p>
       </div>
 
+      {/* Abas do funil + ferramentas (estrutura do ZapGPT: Quadro/Arquivados, Nutrição, Gerenciar etapas) */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex bg-surface border border-border rounded-xl p-1 gap-1">
+          <button onClick={() => setBoardTab('quadro')} className={`px-3.5 py-1.5 rounded-lg text-xs font-display font-bold transition-colors ${boardTab === 'quadro' ? 'bg-accent text-on-accent' : 'text-muted hover:text-ink'}`}>
+            Quadro
+          </button>
+          <button onClick={() => setBoardTab('arquivados')} className={`px-3.5 py-1.5 rounded-lg text-xs font-display font-bold transition-colors ${boardTab === 'arquivados' ? 'bg-accent text-on-accent' : 'text-muted hover:text-ink'}`}>
+            Arquivados ({archivedOpps.length})
+          </button>
+        </div>
+        <div className="flex items-center gap-2 ml-auto">
+          <button onClick={() => setShowNutrition(true)} className="btn-press inline-flex items-center gap-1.5 text-xs font-display font-semibold bg-card border border-border text-muted hover:text-ink px-3 py-2 rounded-lg transition-colors">
+            <Sprout size={13} /> Nutrição
+          </button>
+          <button onClick={() => setShowStages(true)} className="btn-press inline-flex items-center gap-1.5 text-xs font-display font-semibold bg-card border border-border text-muted hover:text-ink px-3 py-2 rounded-lg transition-colors">
+            <Settings2 size={13} /> Gerenciar etapas
+          </button>
+        </div>
+      </div>
+
+      {boardTab === 'quadro' ? (
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
         {columns.map((stage) => {
           const items = stage.key === '__sem_etapa' ? orphanOpps : opps.filter((o) => o.stage === stage.key)
@@ -382,8 +422,54 @@ function DealsBoard({ clientId }) {
           )
         })}
       </div>
+      ) : (
+        <div className="bg-card border border-border rounded-2xl overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-border flex items-center gap-2">
+            <Archive size={15} className="text-muted" />
+            <p className="text-sm font-display font-semibold text-ink">Negócios arquivados</p>
+            <span className="text-[11px] font-bold bg-surface text-muted px-2 py-0.5 rounded-full tabular-nums">{archivedOpps.length}</span>
+          </div>
+          {archivedOpps.length === 0 ? (
+            <p className="text-sm font-body text-muted px-5 py-10 text-center">Nada arquivado ainda — negócios ganhos, perdidos ou resolvidos aparecem aqui.</p>
+          ) : (
+            <div className="divide-y divide-border/70">
+              {archivedOpps.map((o) => (
+                <div key={o.id} className="px-5 py-3 flex items-center gap-3 flex-wrap">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-display font-semibold text-ink truncate">{o.title}</p>
+                    <p className="text-xs font-body text-muted truncate">
+                      {o.contacts?.name || '—'} · fechado em {new Date(o.closed_at || o.created_at).toLocaleDateString('pt-BR')}
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-mono uppercase tracking-wide bg-surface border border-border text-muted px-2 py-0.5 rounded-full">{o.stage}</span>
+                  <span className="text-sm font-mono text-ink tabular-nums">{money(total(o))}</span>
+                  <button onClick={() => moveTo(o, stages[0]?.key || 'Novo')} className="btn-press text-xs font-display font-semibold text-accent hover:underline">
+                    Reabrir
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {editing !== null && <OpportunityModal opportunity={editing} clientId={clientId} initialStage={stages[0]?.key || 'Novo'} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); fetchOpps() }} />}
+      {showStages && (
+        <StagesModal
+          stages={stages}
+          counts={stages.reduce((acc, s) => ({ ...acc, [s.key]: opps.filter((o) => o.stage === s.key).length }), {})}
+          onClose={() => setShowStages(false)}
+          onApply={applyStages}
+        />
+      )}
+      {showNutrition && (
+        <NutritionModal
+          stages={stages}
+          opps={opps}
+          clientId={clientId}
+          onClose={() => setShowNutrition(false)}
+        />
+      )}
     </div>
   )
 }
@@ -393,6 +479,153 @@ function BoardSpinner() {
     <div className="flex items-center justify-center h-64">
       <div className="w-6 h-6 border-2 border-accent border-t-transparent rounded-full animate-spin" />
     </div>
+  )
+}
+
+function StagesModal({ stages, counts = {}, onClose, onApply }) {
+  const [items, setItems] = useState(stages.map((s) => ({ orig: s.key, name: s.label })))
+  const [newName, setNewName] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const names = items.map((i) => i.name.trim())
+  const valid = items.length > 0 && names.every(Boolean) && new Set(names.map((n) => n.toLowerCase())).size === names.length
+
+  async function save() {
+    if (!valid) return
+    setSaving(true)
+    const renames = items
+      .filter((i) => i.orig && i.name.trim() !== i.orig)
+      .map((i) => ({ from: i.orig, to: i.name.trim() }))
+    await onApply(names, renames)
+    setSaving(false)
+  }
+
+  return (
+    <Modal>
+      <div className="bg-card border border-border rounded-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto animate-fadein">
+        <div className="flex items-center justify-between mb-1">
+          <h3 className="font-display font-bold text-xl text-ink">Gerenciar etapas</h3>
+          <button onClick={onClose} className="text-muted hover:text-ink"><X size={20} /></button>
+        </div>
+        <p className="text-xs font-body text-muted mb-4">
+          Renomeie, adicione ou remova etapas. Renomear move os negócios da etapa antiga pra nova automaticamente.
+        </p>
+
+        <div className="space-y-2">
+          {items.map((item, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <input
+                value={item.name}
+                onChange={(e) => setItems((arr) => arr.map((it, idx) => idx === i ? { ...it, name: e.target.value } : it))}
+                className="flex-1 bg-surface border border-border rounded-lg px-3 py-2 text-sm text-ink font-body focus:outline-none focus:border-accent"
+              />
+              <span className="text-[11px] font-mono text-muted w-14 text-right tabular-nums">{item.orig ? (counts[item.orig] || 0) : 0} neg.</span>
+              <button
+                onClick={() => items.length > 1 && setItems((arr) => arr.filter((_, idx) => idx !== i))}
+                disabled={items.length <= 1}
+                title="Remover etapa (negócios vão pra Sem etapa definida)"
+                className="text-muted hover:text-red-500 disabled:opacity-30 p-1.5"
+              >
+                <Trash2 size={15} />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex gap-2 mt-3">
+          <input
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && newName.trim()) { setItems((arr) => [...arr, { orig: null, name: newName.trim() }]); setNewName('') } }}
+            placeholder="Nova etapa…"
+            className="flex-1 bg-surface border border-border rounded-lg px-3 py-2 text-sm text-ink font-body placeholder-muted/50 focus:outline-none focus:border-accent"
+          />
+          <button
+            onClick={() => { if (newName.trim()) { setItems((arr) => [...arr, { orig: null, name: newName.trim() }]); setNewName('') } }}
+            className="btn-press px-3 py-2 rounded-lg text-xs font-display font-bold bg-surface border border-border text-ink hover:border-accent transition-colors"
+          >
+            + Etapa
+          </button>
+        </div>
+
+        <div className="flex gap-3 mt-6">
+          <button type="button" onClick={onClose} className="flex-1 border border-border text-muted py-2.5 rounded-lg text-sm font-body hover:text-ink transition-colors">Cancelar</button>
+          <button type="button" onClick={save} disabled={!valid || saving} className="flex-1 bg-accent hover:bg-accent-dim disabled:opacity-40 text-on-accent py-2.5 rounded-lg text-sm font-display font-bold transition-colors">
+            {saving ? 'Salvando…' : 'Salvar etapas'}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+function NutritionModal({ stages, opps, clientId, onClose }) {
+  const storageKey = `zaparte_nutrition_${clientId}`
+  const [templates, setTemplates] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(storageKey) || '{}') } catch { return {} }
+  })
+  const [saved, setSaved] = useState(false)
+  const [copiedStage, setCopiedStage] = useState(null)
+  const weekAgo = Date.now() - 7 * 86400000
+
+  function save() {
+    try { localStorage.setItem(storageKey, JSON.stringify(templates)) } catch { /* segue em memória */ }
+    setSaved(true)
+    setTimeout(() => setSaved(false), 2000)
+  }
+
+  async function copyTemplate(stageKey) {
+    try {
+      await navigator.clipboard.writeText(templates[stageKey] || '')
+      setCopiedStage(stageKey)
+      setTimeout(() => setCopiedStage(null), 1500)
+    } catch { /* texto continua selecionável */ }
+  }
+
+  return (
+    <Modal>
+      <div className="bg-card border border-border rounded-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto animate-fadein">
+        <div className="flex items-center justify-between mb-1">
+          <h3 className="font-display font-bold text-xl text-ink flex items-center gap-2"><Sprout size={18} className="text-success" /> Nutrição por etapa</h3>
+          <button onClick={onClose} className="text-muted hover:text-ink"><X size={20} /></button>
+        </div>
+        <p className="text-xs font-body text-muted mb-4">
+          Mensagem sugerida pra cada etapa — pra você copiar e usar no envio manual ou no lembrete.
+          Nada sai sozinho daqui. Os selos mostram negócios parados há 7+ dias na etapa.
+        </p>
+
+        <div className="space-y-3">
+          {stages.map((s) => {
+            const stale = opps.filter((o) => o.stage === s.key && !CLOSED_STAGES.has(o.stage) && new Date(o.created_at).getTime() < weekAgo).length
+            return (
+              <div key={s.key} className="border border-border rounded-xl p-3 space-y-2 bg-surface/40">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono uppercase tracking-wide border ${s.tint}`}>{s.label}</span>
+                  {stale > 0 && <span className="text-[10px] font-bold bg-gold/15 text-gold px-2 py-0.5 rounded-full">{stale} parado(s) há 7d+</span>}
+                  <button onClick={() => copyTemplate(s.key)} disabled={!templates[s.key]?.trim()} className="btn-press ml-auto inline-flex items-center gap-1 text-[11px] font-display font-semibold text-accent disabled:opacity-40 hover:underline">
+                    {copiedStage === s.key ? <><Check size={11} /> Copiado</> : <><Copy size={11} /> Copiar</>}
+                  </button>
+                </div>
+                <textarea
+                  value={templates[s.key] || ''}
+                  onChange={(e) => setTemplates((t) => ({ ...t, [s.key]: e.target.value }))}
+                  rows={2}
+                  placeholder={`Mensagem pra quem está em “${s.label}”… (ex.: Oi, {{nome}}! Passando pra saber se ainda faz sentido seguirmos.)`}
+                  className="w-full bg-card border border-border rounded-lg px-3 py-2 text-sm text-ink font-body placeholder-muted/50 focus:outline-none focus:border-accent resize-none"
+                />
+              </div>
+            )
+          })}
+        </div>
+
+        <div className="flex gap-3 mt-6 items-center">
+          <button type="button" onClick={onClose} className="flex-1 border border-border text-muted py-2.5 rounded-lg text-sm font-body hover:text-ink transition-colors">Fechar</button>
+          <button type="button" onClick={save} className="flex-1 bg-accent hover:bg-accent-dim text-on-accent py-2.5 rounded-lg text-sm font-display font-bold transition-colors">
+            {saved ? 'Salvo ✓' : 'Salvar mensagens'}
+          </button>
+        </div>
+      </div>
+    </Modal>
   )
 }
 
