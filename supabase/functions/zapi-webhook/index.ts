@@ -460,9 +460,34 @@ Deno.serve(async (req: Request) => {
     }
 
     // 4. Fluxo "EU QUERO" (se habilitado para este cliente)
-    const { data: flow } = await supabase.from("reply_flows").select("*").eq("client_id", number.client_id).single();
-    if (!flow || !flow.enabled) {
-      return new Response(JSON.stringify({ ok: true, logged: true, contact_matched: true, reply_flow: "desabilitado" }), { headers: { "Content-Type": "application/json" } });
+    const { data: flowRow } = await supabase.from("reply_flows").select("*").eq("client_id", number.client_id).maybeSingle();
+    const flow = flowRow || {};
+    // Sem early-return por flow.enabled: a config POR CAMPANHA (2026-12-22)
+    // pode existir mesmo sem fluxo global. O reply_flows global fica de
+    // fallback pras campanhas antigas já enviadas.
+
+    // Config efetiva: a campanha do botão tocado (ou a mais recente enviada
+    // a este contato em 14 dias) manda quando tem palavra-chave própria.
+    let effectiveFlow = flow;
+    {
+      let flowCampaignId = campaignId;
+      if (!flowCampaignId) {
+        const since14d = new Date(Date.now() - 14 * 86400000).toISOString();
+        const { data: lastLog } = await supabase.from("message_logs").select("campaign_id").eq("client_id", number.client_id).eq("contact_id", contact.id).eq("status", "sent").gte("created_at", since14d).order("created_at", { ascending: false }).limit(1).maybeSingle();
+        flowCampaignId = lastLog?.campaign_id || null;
+      }
+      if (flowCampaignId) {
+        const { data: fc } = await supabase.from("campaigns").select("trigger_keyword, trigger_ask_message, trigger_confirm_message, trigger_notify_phone").eq("id", flowCampaignId).maybeSingle();
+        if (fc?.trigger_keyword) {
+          effectiveFlow = {
+            ...flow,
+            trigger_keyword: fc.trigger_keyword,
+            ask_period_message: fc.trigger_ask_message || flow.ask_period_message,
+            confirm_message: fc.trigger_confirm_message || flow.confirm_message,
+            notify_phone: fc.trigger_notify_phone || flow.notify_phone,
+          };
+        }
+      }
     }
 
     // trigger_keyword pode conter várias variações separadas por vírgula
@@ -471,7 +496,7 @@ Deno.serve(async (req: Request) => {
     // "EU QUERO" ou alguma variação, não só o texto exato. Um botão com
     // action='trigger_flow' também dispara, mesmo que o texto do botão não
     // bata com nenhuma keyword configurada (forceTriggerFlow).
-    const keywordVariants = (flow.trigger_keyword || "eu quero")
+    const keywordVariants = (effectiveFlow.trigger_keyword || "eu quero")
       .split(",")
       .map((k: string) => normalize(k))
       .filter((k: string) => k.length > 0);
@@ -494,7 +519,7 @@ Deno.serve(async (req: Request) => {
       const { data: recentLog } = await supabase.from("message_logs").select("id").eq("client_id", number.client_id).eq("contact_id", contact.id).eq("status", "sent").gte("created_at", since14d).limit(1);
       recentCampaignSent = !!recentLog?.length;
     }
-    const matchesKeyword = forceTriggerFlow || (recentCampaignSent && wordCount <= 5 && keywordVariants.some((k: string) => normalizedText.includes(k)));
+    const matchesKeyword = (forceTriggerFlow || !!effectiveFlow.trigger_keyword) && (forceTriggerFlow || (recentCampaignSent && wordCount <= 5 && keywordVariants.some((k: string) => normalizedText.includes(k))));
 
     const { data: state } = await supabase
       .from("conversation_states")
@@ -509,7 +534,7 @@ Deno.serve(async (req: Request) => {
         { onConflict: "contact_id,campaign_id" },
       );
       if (askedScheduleErr) console.error("Erro ao salvar conversation_states (asked_schedule):", askedScheduleErr);
-      const msg = (flow.ask_period_message || "").replace("{{nome}}", contact.name || "");
+      const msg = (effectiveFlow.ask_period_message || "").replace("{{nome}}", contact.name || "");
       await sendViaBudget(number, contact.phone, msg);
       return new Response(JSON.stringify({ ok: true, step: "asked_schedule" }), { headers: { "Content-Type": "application/json" } });
     }
@@ -524,12 +549,12 @@ Deno.serve(async (req: Request) => {
           .eq("contact_id", contact.id).eq("campaign_id", campaignId);
         if (confirmedErr) console.error("Erro ao atualizar conversation_states (confirmed):", confirmedErr);
 
-        await sendViaBudget(number, contact.phone, flow.confirm_message || "");
+        await sendViaBudget(number, contact.phone, effectiveFlow.confirm_message || "");
 
-        if (flow.notify_phone) {
+        if (effectiveFlow.notify_phone) {
           const turnoLabel = preference === "manha" ? "manhã" : "tarde";
           const notifyMsg = `🔔 Novo agendamento pelo WhatsApp:\n${contact.name}\n${contact.phone}\nTurno: ${turnoLabel}`;
-          await sendViaBudget(number, flow.notify_phone, notifyMsg);
+          await sendViaBudget(number, effectiveFlow.notify_phone, notifyMsg);
         } else {
           console.warn(`reply_flows.notify_phone não configurado para client_id=${number.client_id} — notificação interna não enviada.`);
         }

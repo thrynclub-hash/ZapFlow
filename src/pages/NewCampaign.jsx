@@ -63,6 +63,26 @@ export default function NewCampaign() {
   const [creativeSuggestions, setCreativeSuggestions] = useState([])
   const [tab, setTab] = useState('mensagem') // abas: mensagem | quando | extras | revisar
 
+  // Palavra-chave DESTA campanha (2026-12-22): era global no Settings
+  // (reply_flows) — qualquer "eu quero" disparava. Agora é por campanha;
+  // os defaults vêm do fluxo antigo salvo, se houver, só como ponto de partida.
+  const [wantsTriggerFlow, setWantsTriggerFlow] = useState(false)
+  const [triggerKeyword, setTriggerKeyword] = useState('eu quero, quero sim')
+  const [triggerAsk, setTriggerAsk] = useState('Que ótimo, {{nome}}! Você prefere atendimento pela manhã ou à tarde?')
+  const [triggerConfirm, setTriggerConfirm] = useState('Perfeito! Em breve nossa equipe entra em contato pra confirmar seu horário.')
+  const [triggerNotify, setTriggerNotify] = useState('')
+
+  useEffect(() => { if (clientId) fetchTriggerDefaults() }, [clientId])
+
+  async function fetchTriggerDefaults() {
+    const { data } = await supabase.from('reply_flows').select('trigger_keyword, ask_period_message, confirm_message, notify_phone').eq('client_id', clientId).maybeSingle()
+    if (!data) return
+    if (data.trigger_keyword) setTriggerKeyword(data.trigger_keyword)
+    if (data.ask_period_message) setTriggerAsk(data.ask_period_message)
+    if (data.confirm_message) setTriggerConfirm(data.confirm_message)
+    if (data.notify_phone) setTriggerNotify(data.notify_phone)
+  }
+
   function applySuggestion(s) {
     if (!s) return
     if (s.title && !form.name) setForm(f => ({ ...f, name: s.title }))
@@ -255,6 +275,7 @@ export default function NewCampaign() {
     if (!form.caption.trim()) return alert('Escreva a mensagem.')
     if (form.send_mode === 'scheduled' && !form.scheduled_date) return alert('Escolha a data e hora do disparo (ou deixe como rascunho e agende depois pelo Histórico).')
     if (wantsFollowUp && !fuCaption.trim()) return alert('Escreva a mensagem do follow-up (ou desative o follow-up).')
+    if (wantsTriggerFlow && (!triggerKeyword.trim() || !triggerAsk.trim() || !triggerConfirm.trim())) return alert('Preencha palavra-chave, pergunta do turno e mensagem de confirmação desta campanha (ou desligue a opção).')
     const scheduledDT = combineDateTime(form.scheduled_date, form.scheduled_time)
     const stopDT = combineDateTime(form.stop_date, form.stop_time)
     if (stopDT && scheduledDT && stopDT <= scheduledDT) return alert('A data/hora de término precisa ser depois da data/hora de início.')
@@ -282,6 +303,9 @@ export default function NewCampaign() {
       scheduled_for: form.send_mode === 'scheduled' ? scheduledDT.toISOString() : new Date().toISOString(),
       stop_at: stopDT ? stopDT.toISOString() : null,
       quick_replies: wantsQuickReplies ? quickReplies.filter(q => q.label.trim()) : [],
+      ...(wantsTriggerFlow
+        ? { trigger_keyword: triggerKeyword, trigger_ask_message: triggerAsk, trigger_confirm_message: triggerConfirm, trigger_notify_phone: triggerNotify || null }
+        : { trigger_keyword: null, trigger_ask_message: null, trigger_confirm_message: null, trigger_notify_phone: null }),
     }).select().single()
 
     if (campErr) { alert('Erro ao criar campanha: ' + campErr.message); setSaving(false); return }
@@ -376,6 +400,9 @@ export default function NewCampaign() {
       scheduled_for: null,
       stop_at: null,
       quick_replies: wantsQuickReplies ? quickReplies.filter(q => q.label.trim()) : [],
+      ...(wantsTriggerFlow
+        ? { trigger_keyword: triggerKeyword, trigger_ask_message: triggerAsk, trigger_confirm_message: triggerConfirm, trigger_notify_phone: triggerNotify || null }
+        : { trigger_keyword: null, trigger_ask_message: null, trigger_confirm_message: null, trigger_notify_phone: null }),
     }).select().single()
 
     if (campErr) { alert('Erro ao salvar rascunho: ' + campErr.message); setSaving(false); return }
@@ -435,6 +462,9 @@ export default function NewCampaign() {
       target_tags: targetTags,
       image_url: imageUrl,
       quick_replies: wantsQuickReplies ? quickReplies.filter(q => q.label.trim()) : [],
+      ...(wantsTriggerFlow
+        ? { trigger_keyword: triggerKeyword, trigger_ask_message: triggerAsk, trigger_confirm_message: triggerConfirm, trigger_notify_phone: triggerNotify || null }
+        : { trigger_keyword: null, trigger_ask_message: null, trigger_confirm_message: null, trigger_notify_phone: null }),
     }).select().single()
 
     if (campErr) { alert('Erro ao criar a campanha de teste: ' + campErr.message); setSendingNow(false); return }
@@ -773,6 +803,52 @@ export default function NewCampaign() {
                 : 'Deixe em branco pra continuar tentando alcançar todo mundo até o fim da lista, mesmo que leve mais de um dia por causa do limite diário.'}
             </p>
           </div>
+        </div>
+
+        {/* Palavra-chave DESTA campanha (resposta automática por campanha) */}
+        <div className={`bg-card border border-border rounded-xl p-5 space-y-4 ${tab === 'extras' ? '' : 'hidden'}`}>
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-display font-semibold text-white text-sm uppercase tracking-wide">Palavra-chave desta campanha</h3>
+              <p className="text-xs text-muted font-body mt-1">Se o cliente responder com esta palavra <strong className="text-white">pra esta campanha</strong>, o sistema pergunta o turno e confirma — só nos 14 dias após o envio, nunca em conversa comum.</p>
+            </div>
+            <label className="flex items-center gap-2 cursor-pointer shrink-0">
+              <span className="text-xs text-muted font-body">{wantsTriggerFlow ? 'Sim' : 'Não'}</span>
+              <div onClick={() => setWantsTriggerFlow(v => !v)}
+                className={`w-10 h-6 rounded-full transition-colors relative cursor-pointer ${wantsTriggerFlow ? 'bg-accent' : 'bg-border'}`}>
+                <div className={`w-4 h-4 bg-white rounded-full absolute top-1 transition-all ${wantsTriggerFlow ? 'left-5' : 'left-1'}`} />
+              </div>
+            </label>
+          </div>
+
+          {wantsTriggerFlow && (
+            <div className="space-y-3 pt-1">
+              <div>
+                <label className="block text-xs text-muted font-body mb-1.5">Palavra-chave (separe variações por vírgula)</label>
+                <input value={triggerKeyword} onChange={e => setTriggerKeyword(e.target.value)}
+                  placeholder="eu quero, quero sim"
+                  className="w-full bg-surface border border-border rounded-lg px-4 py-2.5 text-sm text-white font-body placeholder-muted/50 focus:outline-none focus:border-accent transition-colors" />
+                <p className="text-[11px] text-amber-700 font-medium font-body mt-1.5">
+                  Use palavras claras do seu CTA. Genéricas como “isso” ou “pode ser” disparam sem querer — evite.
+                </p>
+              </div>
+              <div>
+                <label className="block text-xs text-muted font-body mb-1.5">Pergunta do turno (use {'{{nome}}'} pra personalizar)</label>
+                <textarea value={triggerAsk} onChange={e => setTriggerAsk(e.target.value)} rows={2}
+                  className="w-full bg-surface border border-border rounded-lg px-4 py-3 text-sm text-white font-body focus:outline-none focus:border-accent transition-colors resize-none" />
+              </div>
+              <div>
+                <label className="block text-xs text-muted font-body mb-1.5">Mensagem de confirmação</label>
+                <textarea value={triggerConfirm} onChange={e => setTriggerConfirm(e.target.value)} rows={2}
+                  className="w-full bg-surface border border-border rounded-lg px-4 py-3 text-sm text-white font-body focus:outline-none focus:border-accent transition-colors resize-none" />
+              </div>
+              <div>
+                <label className="block text-xs text-muted font-body mb-1.5">WhatsApp da equipe (recebe aviso de cada agendamento)</label>
+                <input value={triggerNotify} onChange={e => setTriggerNotify(e.target.value)} placeholder="5519999999999"
+                  className="w-full bg-surface border border-border rounded-lg px-4 py-2.5 text-sm text-white font-body placeholder-muted/50 focus:outline-none focus:border-accent transition-colors" />
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Respostas rápidas (opcional) */}
