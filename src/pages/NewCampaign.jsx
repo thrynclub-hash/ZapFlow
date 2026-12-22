@@ -13,6 +13,7 @@ const DAILY_CAP = 100
 // uma vez direto do navegador. Vale pra todos os planos, sem exceção.
 export default function NewCampaign() {
   const { profile } = useAuth()
+  const clientId = profile?.client_id
   const navigate = useNavigate()
   const [numbers, setNumbers] = useState([])
   const [contacts, setContacts] = useState([])
@@ -197,7 +198,9 @@ export default function NewCampaign() {
   const [fuImagePreview, setFuImagePreview] = useState(null)
   const [fuImageUrlInput, setFuImageUrlInput] = useState('')
   const fuFileRef = useRef()
-  const clientId = profile?.client_id
+  // clientId declarado no topo do componente (o useEffect do agente
+  // criativo/palavra-chave, ~linha 75, já depende dele — antes ficava
+  // aqui embaixo e quebrava o render com TDZ).
 
   useEffect(() => { if (clientId) fetchNumbers() }, [clientId])
   useEffect(() => { if (form.number_id) { fetchContacts(); fetchAvailableTags() } }, [form.number_id])
