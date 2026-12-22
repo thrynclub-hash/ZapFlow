@@ -2,10 +2,11 @@ import { useEffect, useState, useRef } from 'react'
 import {
   MessageCircle, Search, Send, Bot, UserCheck, CheckCircle2, QrCode,
   Image as ImageIcon, Phone, Tag, Clock, ArrowRight, ShieldCheck,
-  Package, MoreVertical, X, Sparkles, AlertCircle, ShoppingCart, Pause
+  Package, MoreVertical, X, Sparkles, AlertCircle, ShoppingCart, Pause, User
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { getTerminology } from '../lib/verticals'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 
 // ZapArte — Bandeja de Conversas Multiatendente (Inbox 3 Colunas)
@@ -16,6 +17,14 @@ import { useAuth } from '../contexts/AuthContext'
 
 function money(val) {
   return `R$ ${Number(val || 0).toFixed(2).replace('.', ',')}`
+}
+
+// Avatar: contato só com número (sem nome) mostra ícone de pessoa —
+// iniciais "55" do DDI ficavam estranhas em tudo.
+function avatarInitials(name) {
+  const clean = String(name || '').trim()
+  if (!clean || !/[a-zà-ÿ]/i.test(clean)) return null
+  return clean.slice(0, 2).toUpperCase()
 }
 
 export default function Conversations() {
@@ -253,6 +262,20 @@ export default function Conversations() {
     }
   }
 
+  async function addTagToSelected() {
+    const contact = selectedContact
+    if (!contact?.id || !/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(contact.id)) {
+      alert('Este contato ainda não tem cadastro — crie em Contatos antes de etiquetar.')
+      return
+    }
+    const clean = (prompt('Nova etiqueta para este contato:') || '').trim()
+    if (!clean || (contact.tags || []).includes(clean)) return
+    const next = [...(contact.tags || []), clean]
+    setConversations(cs => cs.map(c => c.id === contact.id ? { ...c, tags: next } : c))
+    const { error } = await supabase.from('contacts').update({ tags: next }).eq('id', contact.id)
+    if (error) { alert('Não consegui salvar a etiqueta: ' + error.message); init() }
+  }
+
   const filteredConversations = conversations.filter(c => {
     if (search.trim() && !c.name.toLowerCase().includes(search.toLowerCase()) && !c.phone.includes(search)) {
       return false
@@ -303,7 +326,7 @@ export default function Conversations() {
         {/* ========================================================= */}
         {/* COLUNA 1: LISTA DE CONVERSAS (3.5 cols)                   */}
         {/* ========================================================= */}
-        <div className="md:col-span-4 lg:col-span-3.5 border-r border-border flex flex-col min-h-0 bg-surface/20">
+        <div className="md:col-span-4 lg:col-span-3 border-r border-border flex flex-col min-h-0 bg-surface/20">
           {/* Busca */}
           <div className="p-3 border-b border-border space-y-2">
             <div className="relative">
@@ -337,7 +360,7 @@ export default function Conversations() {
                     }`}
                   >
                     <div className="w-10 h-10 rounded-full bg-accent/15 flex items-center justify-center text-accent font-bold text-xs shrink-0 shadow-xs">
-                      {c.name.slice(0, 2).toUpperCase()}
+                      {avatarInitials(c.name) || <User size={16} />}
                     </div>
 
                     <div className="min-w-0 flex-1">
@@ -375,13 +398,13 @@ export default function Conversations() {
         {/* ========================================================= */}
         {/* COLUNA 2: CHAT AO VIVO EM TEMPO REAL (5 cols)             */}
         {/* ========================================================= */}
-        <div className="md:col-span-8 lg:col-span-5.5 flex flex-col min-h-0 bg-card">
+        <div className="md:col-span-8 lg:col-span-6 flex flex-col min-h-0 h-full bg-card">
           {/* Header do Chat Ativo */}
           {selectedContact && (
             <div className="p-3.5 border-b border-border flex items-center justify-between bg-surface/30">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-accent flex items-center justify-center text-white font-bold text-xs shadow-xs">
-                  {selectedContact.name.slice(0, 2).toUpperCase()}
+                <div className="w-9 h-9 rounded-full bg-accent flex items-center justify-center text-on-accent font-bold text-xs shadow-xs">
+                  {avatarInitials(selectedContact.name) || <User size={16} />}
                 </div>
                 <div>
                   <h3 className="text-xs font-bold text-ink">{selectedContact.name}</h3>
@@ -401,7 +424,7 @@ export default function Conversations() {
           )}
 
           {/* Área de Mensagens */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3.5 font-body text-xs">
+          <div className="flex-1 overflow-y-auto p-4 space-y-3.5 font-body text-xs" style={{ backgroundColor: '#ECE5DD' }}>
             {!selectedContact && (
               <div className="h-full min-h-[280px] flex flex-col items-center justify-center text-center gap-2 py-16 px-6">
                 <MessageCircle size={32} className="text-muted/50" />
@@ -505,7 +528,7 @@ export default function Conversations() {
         {/* ========================================================= */}
         {/* COLUNA 3: PERFIL DO CLIENTE & CONTEXTO DA LOJA (3 cols)   */}
         {/* ========================================================= */}
-        <div className="hidden lg:flex lg:col-span-3 border-l border-border p-4 flex-col justify-between overflow-y-auto bg-surface/20 space-y-4">
+        <div className="hidden lg:flex lg:col-span-3 border-l border-border p-4 flex-col justify-start overflow-y-auto bg-surface/30 space-y-4">
           {selectedContact && (
             <div className="space-y-4">
               <span className="text-[10px] font-mono uppercase tracking-wider text-muted font-bold block">
@@ -514,7 +537,7 @@ export default function Conversations() {
 
               <div className="text-center pb-3 border-b border-border space-y-1.5">
                 <div className="w-14 h-14 rounded-full bg-accent/20 text-accent font-bold text-base flex items-center justify-center mx-auto shadow-xs">
-                  {selectedContact.name.slice(0, 2).toUpperCase()}
+                  {avatarInitials(selectedContact.name) || <User size={24} />}
                 </div>
                 <h4 className="font-display font-bold text-sm text-ink">{selectedContact.name}</h4>
                 <p className="text-xs text-muted font-mono">{selectedContact.phone}</p>
@@ -535,6 +558,34 @@ export default function Conversations() {
                     {selectedContact.status === 'Inativo' ? 'Descadastrado' : 'Ativo'}
                   </span>
                 </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-muted">Última mensagem:</span>
+                  <span className="font-bold text-ink">{selectedContact.lastTimeRaw ? `${new Date(selectedContact.lastTimeRaw).toLocaleDateString('pt-BR')} ${selectedContact.time || ''}` : '—'}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-muted">Mensagens aqui:</span>
+                  <span className="font-bold text-ink">{messages.length}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-muted">IA nesta conversa:</span>
+                  <span className={`font-bold ${aiPaused ? 'text-gold' : 'text-emerald-600'}`}>{aiPaused ? 'Pausada' : 'Ativa'}</span>
+                </div>
+              </div>
+
+              {/* Ações rápidas da ficha */}
+              <div className="space-y-2">
+                <button
+                  onClick={() => toggleAiPause(selectedContact)}
+                  className={`btn-press w-full px-3 py-2 rounded-lg text-xs font-display font-bold border transition-colors ${aiPaused ? 'bg-gold/10 border-gold/30 text-gold' : 'bg-card border-border text-muted hover:text-accent hover:border-accent/40'}`}
+                >
+                  {aiPaused ? 'Reativar IA nesta conversa' : 'Pausar IA por 24h'}
+                </button>
+                <Link to="/pipeline" className="btn-press block text-center w-full px-3 py-2 rounded-lg text-xs font-display font-semibold bg-card border border-border text-muted hover:text-ink hover:border-accent/40 transition-colors">
+                  Abrir no Pipeline
+                </Link>
+                <Link to="/contacts" className="btn-press block text-center w-full px-3 py-2 rounded-lg text-xs font-display font-semibold bg-card border border-border text-muted hover:text-ink hover:border-accent/40 transition-colors">
+                  Ver cadastro em Contatos
+                </Link>
               </div>
 
               {/* Tags */}
@@ -546,18 +597,14 @@ export default function Conversations() {
                       #{t}
                     </span>
                   ))}
-                  <button className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-surface text-accent hover:underline">
-                    + Tag
+                  <button onClick={addTagToSelected} className="btn-press text-[10px] font-mono px-2 py-0.5 rounded-full bg-surface text-accent hover:underline">
+                    + Etiqueta
                   </button>
                 </div>
               </div>
 
             </div>
           )}
-
-          <div className="pt-3 border-t border-border text-center">
-            <span className="text-[10px] font-mono text-muted">ZapArte Omnichannel Sync</span>
-          </div>
         </div>
       </div>
 
