@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Outlet, Link, useNavigate } from 'react-router-dom'
-import { Menu, Search, Clock, Building2, Zap } from 'lucide-react'
+import { Menu, Search, Clock, Building2, Zap, CreditCard } from 'lucide-react'
+import { supabase } from '../lib/supabase'
 import Sidebar from './Sidebar'
 import CommandPalette from './CommandPalette'
 import { useAuth } from '../contexts/AuthContext'
@@ -10,7 +11,7 @@ export default function Layout({ isAdmin = false, isReseller = false }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const { profile, client, resellerBrand } = useAuth()
+  const { profile, client, resellerBrand, logout } = useAuth()
   const navigate = useNavigate()
 
   const activeClient = client || profile?.client
@@ -43,6 +44,49 @@ export default function Layout({ isAdmin = false, isReseller = false }) {
 
   const brand = isAdmin ? null : isReseller ? client : resellerBrand
   const brandName = brand?.name || client?.name || 'ZapArte'
+
+  // Teste de 7 dias (cadastro público): vencido -> tela de assinatura;
+  // faltando pouco -> faixa de aviso. Assinar cria a assinatura Wiven
+  // da PRÓPRIA conta (R$147 fixo, validado na edge function) e o
+  // webhook libera sozinho quando o Pix cai.
+  const trialEndsAt = client?.plan_next_charge_at ? new Date(client.plan_next_charge_at) : null
+  const trialExpired = !isAdmin && !isReseller && client?.status === 'trial' && !!trialEndsAt && trialEndsAt < new Date()
+  const trialDaysLeft = trialEndsAt ? Math.ceil((trialEndsAt - new Date()) / 86400000) : null
+  const [subscribing, setSubscribing] = useState(false)
+
+  async function subscribeSelf() {
+    setSubscribing(true)
+    try {
+      const { data, error } = await supabase.functions.invoke('wiven-create-subscription', { body: {} })
+      if (error || !data?.ok) throw new Error(data?.error || error?.message || 'erro ao criar assinatura')
+      alert('Assinatura Pix recorrente criada! Pague o Pix para ativar — o painel libera sozinho assim que o pagamento cair.')
+      window.location.reload()
+    } catch (e) {
+      alert('Não consegui criar a assinatura: ' + (e.message || e))
+    } finally {
+      setSubscribing(false)
+    }
+  }
+
+  if (trialExpired) {
+    return (
+      <div className="min-h-screen bg-bg flex items-center justify-center px-4">
+        <div className="bg-card border border-border rounded-3xl p-8 max-w-md w-full text-center space-y-4 shadow-md animate-fadein">
+          <img src="/zap.svg" alt="ZapArte" className="w-14 h-14 rounded-2xl mx-auto" />
+          <h1 className="font-display font-bold text-2xl text-ink">Seu teste de 7 dias acabou</h1>
+          <p className="text-sm text-muted font-body leading-relaxed">
+            Pra continuar usando campanhas, IA e conversas, assine o ZapArte completo por{' '}
+            <strong className="text-ink">R$ 147/mês</strong> no Pix recorrente — sem fidelidade.
+          </p>
+          <button onClick={subscribeSelf} disabled={subscribing}
+            className="btn-press w-full inline-flex items-center justify-center gap-2 bg-accent hover:bg-accent-dim disabled:opacity-50 text-on-accent font-display font-bold py-3.5 rounded-xl transition-colors">
+            <CreditCard size={16} /> {subscribing ? 'Criando assinatura…' : 'Assinar por R$ 147/mês'}
+          </button>
+          <button onClick={logout} className="text-xs text-muted hover:text-ink font-body">Sair da conta</button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="flex min-h-screen bg-bg">
@@ -134,6 +178,16 @@ export default function Layout({ isAdmin = false, isReseller = false }) {
         </header>
 
         <main className="flex-1 overflow-auto">
+          {client?.status === 'trial' && trialDaysLeft !== null && trialDaysLeft >= 0 && trialDaysLeft < 7 && (
+            <div className="bg-amber-500/10 border-b border-amber-500/30 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 flex-wrap">
+              <p className="text-xs font-body text-amber-800 font-medium">
+                Seu teste termina em {trialDaysLeft} dia(s). Assine por R$ 147/mês no Pix recorrente pra não interromper.
+              </p>
+              <button onClick={subscribeSelf} disabled={subscribing} className="btn-press inline-flex items-center gap-1.5 bg-accent text-on-accent text-xs font-display font-bold px-3 py-1.5 rounded-lg disabled:opacity-50 transition-colors">
+                <CreditCard size={13} /> {subscribing ? 'Criando…' : 'Assinar agora'}
+              </button>
+            </div>
+          )}
           <div className="p-4 sm:p-6 md:p-8 animate-fadein">
             <Outlet />
           </div>

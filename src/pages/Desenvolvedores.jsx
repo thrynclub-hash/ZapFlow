@@ -161,6 +161,26 @@ export default function Desenvolvedores() {
         )}
       </div>
 
+      <div className="bg-card border border-border rounded-2xl p-5 space-y-3">
+        <h2 className="font-display font-semibold text-ink">Conectar Claude, ChatGPT e outras IAs (MCP)</h2>
+        <p className="text-sm font-body text-muted leading-relaxed">
+          O mesmo endpoint expõe as ferramentas via <strong className="text-ink">MCP</strong> (enviar mensagem, listar conversas, ler mensagens)
+          pra sua IA externa trabalhar sobre a conta. URL do servidor:
+        </p>
+        <pre className="bg-surface border border-border rounded-xl p-4 text-[12px] font-mono text-ink overflow-x-auto whitespace-pre">{`https://bhiggyigsrqfabqhutne.supabase.co/functions/v1/mcp
+
+// Exemplo de configuração (cliente MCP genérico):
+{
+  "mcpServers": {
+    "zaparte": {
+      "url": "https://bhiggyigsrqfabqhutne.supabase.co/functions/v1/mcp",
+      "headers": { "x-api-key": "zpk_SUA_CHAVE" }
+    }
+  }
+}`}</pre>
+        <p className="text-xs font-body text-muted">Use uma chave só sua (criada acima) — revogue quando não usar mais. Ferramentas: <code className="font-mono">send_message</code>, <code className="font-mono">list_chats</code>, <code className="font-mono">get_messages</code>, com o mesmo limite anti-bloqueio da API.</p>
+      </div>
+
       <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
         <h2 className="font-display font-semibold text-ink">Como chamar a API</h2>
         <div className="space-y-3 text-sm font-body text-muted leading-relaxed">

@@ -76,7 +76,7 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ ok: true, ignored: true, reason: "identifier ou valor não reconhecido" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const { data: client } = await supabase.from("clients").select("id, reseller_id, plan_billing_cycle_days").eq("id", clientId).maybeSingle();
+    const { data: client } = await supabase.from("clients").select("id, reseller_id, plan_billing_cycle_days, status").eq("id", clientId).maybeSingle();
 
     // Pagamento confirmado → cliente em dia: avança a próxima cobrança
     // pelo ciclo dele (fase 3, 2026-12-21 — antes o webhook só registrava
@@ -87,7 +87,11 @@ Deno.serve(async (req: Request) => {
     const cycleDays = Number(client?.plan_billing_cycle_days) || 30;
     const nextCharge = new Date();
     nextCharge.setDate(nextCharge.getDate() + cycleDays);
-    await supabase.from("clients").update({ plan_next_charge_at: nextCharge.toISOString() }).eq("id", clientId);
+    await supabase.from("clients").update({
+      plan_next_charge_at: nextCharge.toISOString(),
+      // Pagamento confirmado de cliente em teste vira cliente ativo.
+      ...(client?.status === "trial" ? { status: "active" } : {}),
+    }).eq("id", clientId);
 
     if (!client?.reseller_id) {
       return new Response(JSON.stringify({ ok: true, no_split: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });

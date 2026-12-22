@@ -35,6 +35,7 @@ function buildClientNavGroups(term) {
         { to: '/campaigns', icon: Megaphone, label: 'Campanhas' },
         { to: '/creatives', icon: ImageIcon, label: 'Criativos' },
         { to: '/ai-agent', icon: Bot, label: 'Agente de IA', module: 'ia_agent', badge: 'Novo' },
+        { to: '/onboarding-agente', icon: Sparkles, label: 'Criar atendente', module: 'ia_agent' },
       ],
     },
     {

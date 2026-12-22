@@ -16,6 +16,9 @@ function addonLink(kind, companyName) {
 export default function Settings() {
   const { profile, isReseller, client } = useAuth()
   const [numbers, setNumbers] = useState([])
+  const [newNumber, setNewNumber] = useState({ label: '', phone: '', instance: '', token: '' })
+  const [connecting, setConnecting] = useState(false)
+  const [connectMsg, setConnectMsg] = useState('')
   const [statuses, setStatuses] = useState({})
   const [addons, setAddons] = useState([])
   const [loading, setLoading] = useState(true)
@@ -110,6 +113,34 @@ export default function Settings() {
     }
   }
 
+  async function connectNumber(e) {
+    e.preventDefault()
+    if (!newNumber.instance.trim() || !newNumber.token.trim()) return
+    setConnecting(true)
+    setConnectMsg('')
+    try {
+      const { data: inserted, error } = await supabase.from('client_numbers').insert({
+        client_id: profile.client_id,
+        label: newNumber.label.trim() || 'Meu número',
+        phone: newNumber.phone.trim() || null,
+        zapi_instance_id: newNumber.instance.trim(),
+        zapi_token: newNumber.token.trim(),
+        active: true,
+      }).select('id, label, phone, active').single()
+      if (error) throw error
+      const { data: st } = await supabase.functions.invoke('zapi-status', { body: { number_id: inserted.id } })
+      setConnectMsg(st?.connected
+        ? 'Conectado! Seu número já pode receber campanhas e atendimento.'
+        : 'Número salvo, mas a conexão não respondeu — confira Instância/Token no painel da Z-API e clique em Verificar abaixo.')
+      setNewNumber({ label: '', phone: '', instance: '', token: '' })
+      fetchNumbers()
+    } catch (err) {
+      setConnectMsg('Não consegui salvar: ' + (err.message || String(err)))
+    } finally {
+      setConnecting(false)
+    }
+  }
+
   async function fetchNumbers() {
     // BUG DE SEGURANÇA corrigido em 2026-07-03: select('*') trazia
     // zapi_token (credencial real da Z-API) pro navegador, e checkStatus
@@ -186,7 +217,31 @@ export default function Settings() {
       {/* Números WPP */}
       <div className="bg-card border border-border rounded-xl p-5 space-y-4">
         <h3 className="font-display font-semibold text-white flex items-center gap-2"><Smartphone size={16} /> Números WhatsApp conectados</h3>
-        <p className="text-muted text-xs font-body">Os números são configurados pelo administrador. Você pode verificar o status da conexão abaixo.</p>
+        <p className="text-muted text-xs font-body">Conecte seu próprio número Z-API abaixo (você pega Instância e Token no painel da Z-API) ou verifique o status dos já conectados.</p>
+
+        {profile?.role === 'client' && (
+          <form onSubmit={connectNumber} className="bg-surface/60 border border-border rounded-xl p-4 space-y-3">
+            <p className="text-xs font-display font-bold text-ink uppercase tracking-wide">Conectar meu número (Z-API)</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input value={newNumber.label} onChange={e => setNewNumber(f => ({ ...f, label: e.target.value }))} placeholder="Apelido (ex: Loja 1)"
+                className="bg-card border border-border rounded-lg px-3.5 py-2.5 text-sm text-ink font-body placeholder-muted/50 focus:outline-none focus:border-accent" />
+              <input value={newNumber.phone} onChange={e => setNewNumber(f => ({ ...f, phone: e.target.value }))} placeholder="Telefone com DDI (ex: 5519999999999)"
+                className="bg-card border border-border rounded-lg px-3.5 py-2.5 text-sm text-ink font-body placeholder-muted/50 focus:outline-none focus:border-accent" />
+              <input value={newNumber.instance} onChange={e => setNewNumber(f => ({ ...f, instance: e.target.value }))} required placeholder="Z-API Instance ID *"
+                className="bg-card border border-border rounded-lg px-3.5 py-2.5 text-sm text-ink font-body placeholder-muted/50 focus:outline-none focus:border-accent" />
+              <input type="password" value={newNumber.token} onChange={e => setNewNumber(f => ({ ...f, token: e.target.value }))} required placeholder="Z-API Token *"
+                className="bg-card border border-border rounded-lg px-3.5 py-2.5 text-sm text-ink font-body placeholder-muted/50 focus:outline-none focus:border-accent" />
+            </div>
+            <p className="text-[11px] text-muted font-body">
+              O token fica salvo só no servidor — o painel nunca mostra ele de volta. Sem número conectado, campanhas e IA não funcionam.
+            </p>
+            {connectMsg && <p className="text-xs font-body font-semibold text-ink bg-accent/10 border border-accent/25 rounded-lg px-3 py-2">{connectMsg}</p>}
+            <button type="submit" disabled={connecting || !newNumber.instance.trim() || !newNumber.token.trim()}
+              className="btn-press bg-accent hover:bg-accent-dim disabled:opacity-50 text-on-accent font-display font-bold px-5 py-2.5 rounded-xl text-sm transition-colors">
+              {connecting ? 'Conectando…' : 'Salvar e testar conexão'}
+            </button>
+          </form>
+        )}
 
         {loading ? (
           <div className="flex justify-center py-8"><div className="w-5 h-5 border-2 border-accent border-t-transparent rounded-full animate-spin" /></div>

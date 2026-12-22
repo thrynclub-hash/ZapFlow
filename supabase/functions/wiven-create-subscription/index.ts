@@ -36,10 +36,17 @@ Deno.serve(async (req: Request) => {
     const authHeader = req.headers.get("Authorization") ?? "";
     const supabaseAsUser = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
     const { data: { user } } = await supabaseAsUser.auth.getUser();
-    const { data: profile } = await supabaseAsUser.from("profiles").select("role").eq("id", user?.id ?? "").single();
-    if (profile?.role !== "admin") return new Response(JSON.stringify({ ok: false, error: "Só admin." }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-
-    const { client_id, plan_name, monthly_value } = await req.json();
+    const { data: profile } = await supabaseAsUser.from("profiles").select("role, client_id").eq("id", user?.id ?? "").single();
+    const body = await req.json().catch(() => ({}));
+    const isAdmin = profile?.role === "admin";
+    // Cliente logado assina a PRÓPRIA conta por R$147 fixo (self-service
+    // pós-teste, tela de bloqueio do trial) — nunca escolhe valor/cliente.
+    const client_id = isAdmin ? body.client_id : profile?.client_id;
+    const plan_name = body.plan_name || "Starter";
+    const monthly_value = isAdmin ? body.monthly_value : 147;
+    if (!profile || (!isAdmin && profile.role !== "client") || !client_id) {
+      return new Response(JSON.stringify({ ok: false, error: "Só admin (ou o próprio cliente logado)." }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     if (!client_id || !monthly_value) return new Response(JSON.stringify({ ok: false, error: "client_id e monthly_value são obrigatórios." }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     // Identificador no mesmo padrão do Toqy: zapflow:<client_id>:plan:<plano>

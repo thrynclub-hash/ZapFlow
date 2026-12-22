@@ -351,6 +351,23 @@ export default function Dashboard() {
         </div>
       )}
 
+      {/* Onboarding em destaque: quem ainda não criou a atendente vê o
+          chamado ANTES de qualquer outra coisa (fluxo de quem acabou de
+          cadastrar/testar — a criação guiada vem antes da compra). */}
+      {hasIa && !loading && !aiSettings && (
+        <div className="bg-accent text-on-accent rounded-2xl p-6 flex flex-col sm:flex-row items-center gap-4 justify-between shadow-sm animate-fadein">
+          <div className="text-center sm:text-left">
+            <h2 className="font-display font-bold text-xl text-on-accent">Crie sua atendente em 2 minutos</h2>
+            <p className="text-sm font-body opacity-90 mt-1 max-w-xl">
+              Responda 8 perguntinhas rápidas — negócio, objetivo, preço e tom — e sua IA nasce pronta pra testar no simulador.
+            </p>
+          </div>
+          <Link to="/onboarding-agente" className="btn-press shrink-0 inline-flex items-center gap-2 bg-white text-accent font-display font-bold px-5 py-3 rounded-xl text-sm shadow-xs hover:gap-3 transition-all">
+            <Sparkles size={15} /> Criar com o assistente <ArrowRight size={15} />
+          </Link>
+        </div>
+      )}
+
       {/* Treino da IA: progresso (10 conversas) + pendências de aprendizado */}
       {hasIa && (
         <div className="bg-success/5 border border-success/20 rounded-2xl p-5">

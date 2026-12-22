@@ -87,6 +87,7 @@ export default function AiAgentStudio() {
     size_guide: BUSINESS_TEXTS.medidas,
     custom_instructions: '',
     active: true,
+    avatar_url: '',
   })
 
   // FAQ / Dúvidas frequentes treinadas
@@ -103,6 +104,26 @@ export default function AiAgentStudio() {
   function pickAvatarColor(c) {
     setAvatarColor(c)
     try { localStorage.setItem(`zaparte_agent_color_${clientId}`, c) } catch { /* segue em memória */ }
+  }
+
+  const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  async function handleAvatarUpload(e) {
+    const file = e.target.files?.[0]
+    if (!file || !clientId) return
+    setUploadingAvatar(true)
+    try {
+      const ext = file.name.split('.').pop() || 'png'
+      const path = `agentes/${clientId}/avatar-${Date.now()}.${ext}`
+      const { error } = await supabase.storage.from('creatives').upload(path, file, { upsert: true })
+      if (error) throw error
+      const { data } = supabase.storage.from('creatives').getPublicUrl(path)
+      setSettings(s => ({ ...s, avatar_url: data.publicUrl }))
+    } catch (err) {
+      alert('Não consegui enviar a foto: ' + (err.message || err))
+    } finally {
+      setUploadingAvatar(false)
+      e.target.value = ''
+    }
   }
 
   // Horário comercial da IA (configurado em Configurações → reply_flows)
@@ -196,6 +217,7 @@ export default function AiAgentStudio() {
         exchange_policy: settings.exchange_policy,
         custom_instructions: `${settings.custom_instructions}\n\nGUIA DE TAMANHOS: ${settings.size_guide}\n\nFAQS:\n${faqs.map(f => `P: ${f.q}\nR: ${f.a}`).join('\n\n')}`,
         active: settings.active,
+        avatar_url: settings.avatar_url || null,
         updated_at: new Date().toISOString(),
       }
 
@@ -429,6 +451,25 @@ export default function AiAgentStudio() {
                 ))}
               </div>
               <span className="text-[11px] font-body text-muted">Aparece no simulador e nas conversas</span>
+            </div>
+
+            {/* Foto da atendente (avatar) */}
+            <div className="flex items-center gap-3 flex-wrap">
+              {settings.avatar_url ? (
+                <img src={settings.avatar_url} alt="Foto da atendente" className="w-12 h-12 rounded-full object-cover border border-border" />
+              ) : (
+                <div className="w-12 h-12 rounded-full flex items-center justify-center text-on-accent font-bold text-base" style={{ backgroundColor: avatarColor }}>
+                  {(settings.persona_name || 'A')[0]}
+                </div>
+              )}
+              <label className="btn-press cursor-pointer inline-flex items-center gap-1.5 text-xs font-display font-bold bg-card border border-border text-ink px-3 py-2 rounded-lg hover:border-accent/40 transition-colors">
+                <ImageIcon size={13} /> {uploadingAvatar ? 'Enviando…' : settings.avatar_url ? 'Trocar foto' : 'Enviar foto da atendente'}
+                <input type="file" accept="image/*" className="hidden" disabled={uploadingAvatar} onChange={handleAvatarUpload} />
+              </label>
+              {settings.avatar_url && (
+                <button type="button" onClick={() => setSettings(s => ({ ...s, avatar_url: '' }))} className="text-xs text-muted hover:text-red-500 font-body">Remover foto</button>
+              )}
+              <span className="text-[11px] font-body text-muted">Aparece no topo do simulador e das conversas</span>
             </div>
 
             {/* Habilidades Automáticas */}
@@ -689,9 +730,13 @@ export default function AiAgentStudio() {
           {/* Header do Simulador */}
           <div className="flex items-center justify-between border-b border-border pb-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-full flex items-center justify-center text-on-accent font-bold text-sm shadow-xs" style={{ backgroundColor: avatarColor }}>
-                {settings.persona_name[0] || 'S'}
-              </div>
+              {settings.avatar_url ? (
+                <img src={settings.avatar_url} alt="" className="w-9 h-9 rounded-full object-cover shadow-xs" />
+              ) : (
+                <div className="w-9 h-9 rounded-full flex items-center justify-center text-on-accent font-bold text-sm shadow-xs" style={{ backgroundColor: avatarColor }}>
+                  {settings.persona_name[0] || 'S'}
+                </div>
+              )}
               <div>
                 <h3 className="font-display font-bold text-sm text-ink">{settings.persona_name}</h3>
                 <span className="text-[10px] text-emerald-600 font-mono font-medium flex items-center gap-1">

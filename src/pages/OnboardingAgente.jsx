@@ -440,6 +440,9 @@ export default function OnboardingAgente() {
             <Link to="/ai-agent" className="btn-press inline-flex items-center gap-2 bg-card border border-border text-ink font-display font-semibold px-5 py-2.5 rounded-xl text-sm hover:border-accent/40 transition-colors">
               Ensinar agora <ArrowRight size={14} />
             </Link>
+            <Link to="/settings" className="btn-press inline-flex items-center gap-2 bg-accent/10 border border-accent/30 text-accent font-display font-semibold px-5 py-2.5 rounded-xl text-sm hover:bg-accent hover:text-on-accent transition-colors">
+              Conectar meu WhatsApp <ArrowRight size={14} />
+            </Link>
             <Link to="/dashboard" className="btn-press inline-flex items-center gap-2 bg-card border border-border text-muted font-display font-semibold px-5 py-2.5 rounded-xl text-sm hover:text-ink transition-colors">
               Ir pro Dashboard
             </Link>
