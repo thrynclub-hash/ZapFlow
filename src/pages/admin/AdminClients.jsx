@@ -224,8 +224,8 @@ export default function AdminClients() {
                       <PackagePlus size={14} />
                     </button>
                     <button onClick={() => setWivenClient(c)} title="Cobrança Pix recorrente (Wiven) — ativa a mensalidade automática"
-                      className="text-muted hover:text-green-400 transition-colors p-1">
-                      <Wallet size={14} />
+                      className="btn-press inline-flex items-center gap-1 text-[11px] font-body font-bold bg-green-500/10 border border-green-500/30 text-green-700 hover:bg-green-600 hover:text-white px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap">
+                      <Wallet size={13} /> {c.wiven_subscription_id ? 'Pix ativo' : 'Cobrar Pix'}
                     </button>
                     <button onClick={() => setModulesClient(c)} title="Módulos: CRM (Pipeline) e Agente de IA"
                       className="text-muted hover:text-accent transition-colors p-1">
