@@ -5,6 +5,7 @@ import {
   Plus, Trash2, ArrowRight, UserCheck, AlertCircle, Play
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 
 // ZapArte — Estúdio de Treinamento do Agente de IA (ZapArte IA)
@@ -277,6 +278,12 @@ export default function AiAgentStudio() {
               <CheckCircle size={14} /> Treinamento Atualizado!
             </span>
           )}
+          <Link
+            to="/onboarding-agente"
+            className="btn-press bg-accent/10 border border-accent/30 text-accent hover:bg-accent/20 font-display font-bold px-4 py-2.5 rounded-xl text-sm transition-all flex items-center gap-2"
+          >
+            <Sparkles size={14} /> Criar com assistente
+          </Link>
           <button
             type="button"
             onClick={() => document.getElementById('studio-simulador')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
