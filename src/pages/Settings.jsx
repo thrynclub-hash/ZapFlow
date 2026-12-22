@@ -151,12 +151,12 @@ export default function Settings() {
         </div>
       </div>
 
-      {/* Marca do revendedor (white-label) — só revendedor vê isto; os
-          clientes finais dele enxergam este logo no lugar de "ZapArte". */}
-      {isReseller && (
+      {/* Sua logo/marca — revendedor: aparece pros clientes dele; cliente
+          direto: aparece no próprio painel no lugar do ZapArte. */}
+      {profile?.role === 'client' && (
         <div className="bg-card border border-border rounded-xl p-5 space-y-4">
-          <h3 className="font-display font-semibold text-white flex items-center gap-2"><ImageIcon size={16} /> Sua marca</h3>
-          <p className="text-muted text-xs font-body">Esse logo aparece pros seus clientes finais no lugar do "ZapArte".</p>
+          <h3 className="font-display font-semibold text-white flex items-center gap-2"><ImageIcon size={16} /> {isReseller ? 'Sua marca (white-label)' : 'Logo do seu negócio'}</h3>
+          <p className="text-muted text-xs font-body">{isReseller ? 'Esse logo aparece pros seus clientes finais no lugar do "ZapArte".' : 'Esse logo aparece no topo do seu painel, no lugar do ZapArte.'}</p>
           <div className="flex items-center gap-4">
             {logoUrl ? (
               <img src={logoUrl} alt="Logo" className="w-14 h-14 rounded-lg object-cover border border-border" />

@@ -109,7 +109,7 @@ export default function Sidebar({
     }))
     .filter((g) => g.items.length > 0)
 
-  const brand = isAdmin ? null : isReseller ? client : resellerBrand
+  const brand = isAdmin ? null : isReseller ? client : (resellerBrand || client)
   const brandName = brand?.name || 'ZapArte'
   const brandLogo = brand?.logo_url || null
   const userName = profile?.full_name || profile?.email || 'Usuário'

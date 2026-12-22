@@ -38,7 +38,7 @@ export default function AdminClients() {
   const [addonsClient, setAddonsClient] = useState(null) // cliente com o painel de add-ons aberto
   const [modulesClient, setModulesClient] = useState(null) // cliente com o painel de módulos aberto
   const [wivenClient, setWivenClient] = useState(null) // cliente com o modal de cobrança Pix (Wiven) aberto
-  const [form, setForm] = useState({ name: '', plan: 'Basic', segment: 'Alimentação', vertical: '', item_noun: 'Produto', status: 'active', access_key: '', plan_next_charge_at: '', plan_billing_cycle_days: 30 })
+  const [form, setForm] = useState({ name: '', plan: 'Basic', segment: 'Alimentação', vertical: '', item_noun: 'Produto', status: 'active', access_key: '', plan_next_charge_at: '', plan_billing_cycle_days: 30, is_reseller: false, commission_pct: 70 })
 
   useEffect(() => { fetchClients() }, [])
 
@@ -59,13 +59,13 @@ export default function AdminClients() {
 
   function openNew() {
     setEditing(null)
-    setForm({ name: '', plan: 'Basic', segment: 'Alimentação', vertical: '', item_noun: 'Produto', status: 'active', access_key: generateKey(), plan_next_charge_at: '', plan_billing_cycle_days: 30 })
+    setForm({ name: '', plan: 'Basic', segment: 'Alimentação', vertical: '', item_noun: 'Produto', status: 'active', access_key: generateKey(), plan_next_charge_at: '', plan_billing_cycle_days: 30, is_reseller: false, commission_pct: 70 })
     setShowModal(true)
   }
 
   function openEdit(c) {
     setEditing(c)
-    setForm({ name: c.name, plan: c.plan || 'Basic', segment: c.segment || '', vertical: c.vertical || '', item_noun: c.item_noun || 'Produto', status: c.status, access_key: c.access_key || generateKey(), plan_next_charge_at: c.plan_next_charge_at ? c.plan_next_charge_at.slice(0, 10) : '', plan_billing_cycle_days: c.plan_billing_cycle_days || 30 })
+    setForm({ name: c.name, plan: c.plan || 'Basic', segment: c.segment || '', vertical: c.vertical || '', item_noun: c.item_noun || 'Produto', status: c.status, access_key: c.access_key || generateKey(), plan_next_charge_at: c.plan_next_charge_at ? c.plan_next_charge_at.slice(0, 10) : '', plan_billing_cycle_days: c.plan_billing_cycle_days || 30, is_reseller: !!c.is_reseller, commission_pct: c.commission_pct ?? 70 })
     setShowModal(true)
   }
 
@@ -84,13 +84,13 @@ export default function AdminClients() {
     e.preventDefault()
     setSaving(true)
     if (editing) {
-      await supabase.from('clients').update({ name: form.name, plan: form.plan, segment: form.segment, vertical: form.vertical, item_noun: form.item_noun, status: form.status, access_key: form.access_key, plan_next_charge_at: form.plan_next_charge_at || null, plan_billing_cycle_days: form.plan_billing_cycle_days }).eq('id', editing.id)
+      await supabase.from('clients').update({ name: form.name, plan: form.plan, segment: form.segment, vertical: form.vertical, item_noun: form.item_noun, status: form.status, access_key: form.access_key, plan_next_charge_at: form.plan_next_charge_at || null, plan_billing_cycle_days: form.plan_billing_cycle_days, is_reseller: !isReseller && form.is_reseller === true, commission_pct: Number(form.commission_pct) || 70 }).eq('id', editing.id)
       setSaving(false); setShowModal(false); fetchClients()
     } else {
       // reseller_id: null pro admin (cliente direto do Leonardo); o próprio
       // ID do revendedor quando é ele criando — sem isso a policy de RLS
       // "Reseller manages own clients" recusa o insert (with check falha).
-      const { data: client, error } = await supabase.from('clients').insert({ name: form.name, plan: form.plan, segment: form.segment, vertical: form.vertical, item_noun: form.item_noun, status: form.status, access_key: form.access_key, plan_next_charge_at: form.plan_next_charge_at || null, plan_billing_cycle_days: form.plan_billing_cycle_days, reseller_id: isReseller ? resellerId : null }).select().single()
+      const { data: client, error } = await supabase.from('clients').insert({ name: form.name, plan: form.plan, segment: form.segment, vertical: form.vertical, item_noun: form.item_noun, status: form.status, access_key: form.access_key, plan_next_charge_at: form.plan_next_charge_at || null, plan_billing_cycle_days: form.plan_billing_cycle_days, is_reseller: !isReseller && form.is_reseller === true, commission_pct: Number(form.commission_pct) || 70, reseller_id: isReseller ? resellerId : null }).select().single()
       if (error) { alert('Erro: ' + error.message); setSaving(false); return }
       // Provisiona login real (Supabase Auth) automaticamente pra todo cliente novo —
       // sem isso, o cliente consegue "logar" mas o banco trata ele como anônimo.
@@ -261,6 +261,25 @@ export default function AdminClients() {
                   <p className="text-[11px] text-muted font-body -mt-2.5">Ex: "Peça" (roupa), "Doce"/"Bolo" (confeitaria), "Produto" (genérico, padrão).</p>
                 </div>
                 <Sel label="Status" value={form.status} onChange={v => setForm(f => ({ ...f, status: v }))} options={['active', 'inactive']} labels={['Ativo', 'Inativo']} />
+                {!isReseller && (
+                  <div className="p-3 rounded-xl border border-border bg-surface/40 space-y-3">
+                    <label className="flex items-start gap-2.5 cursor-pointer">
+                      <input type="checkbox" checked={!!form.is_reseller} onChange={e => setForm(f => ({ ...f, is_reseller: e.target.checked }))} className="mt-0.5 w-4 h-4 rounded accent-accent" />
+                      <span>
+                        <span className="block text-sm font-display font-semibold text-ink">É revendedor (white-label)</span>
+                        <span className="block text-[11px] text-muted font-body mt-0.5">Ganha painel próprio (/reseller), sobe a própria logo — e os clientes dele veem a marca DELE no lugar de ZapArte.</span>
+                      </span>
+                    </label>
+                    {form.is_reseller && (
+                      <div>
+                        <label className="block text-xs text-muted font-body mb-1.5">Comissão do revendedor (% do pagamento)</label>
+                        <input type="number" min="0" max="100" step="1" value={form.commission_pct} onChange={e => setForm(f => ({ ...f, commission_pct: e.target.value }))}
+                          className="w-28 bg-surface border border-border rounded-lg px-3 py-2 text-sm text-white font-body focus:border-accent focus:outline-none" />
+                        <p className="text-[11px] text-muted font-body mt-1">Ex: 70 = 70% de cada mensalidade confirmada vai pro repasse dele (registrado automaticamente no webhook da Wiven).</p>
+                      </div>
+                    )}
+                  </div>
+                )}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs text-muted font-body mb-1.5">Próxima cobrança</label>
