@@ -19,8 +19,19 @@ export default function AdminDashboard() {
     ])
     setStats({ clients: c.count, numbers: n.count, campaigns: camp.count, contacts: cont.count, sent: logs.count })
 
-    const { data } = await supabase.from('clients').select('*, numbers:client_numbers(count), contacts:contacts(count)').order('created_at', { ascending: false }).limit(10)
-    setClients(data || [])
+    const { data: clientRows, error: clientError } = await supabase.from('clients').select('*').order('created_at', { ascending: false }).limit(10)
+    if (clientError) console.error('AdminDashboard clientes:', clientError)
+    // Contagens em consultas separadas (o embed client_numbers(count)/
+    // contacts(count) passou a falhar silenciosamente após o revoke de
+    // colunas da migration 0037 — a tabela abria vazia com clientes na base).
+    const rows = await Promise.all((clientRows || []).map(async (c) => {
+      const [{ count: numCount }, { count: contCount }] = await Promise.all([
+        supabase.from('client_numbers').select('id', { count: 'exact', head: true }).eq('client_id', c.id),
+        supabase.from('contacts').select('id', { count: 'exact', head: true }).eq('client_id', c.id),
+      ])
+      return { ...c, numbers: [{ count: numCount || 0 }], contacts: [{ count: contCount || 0 }] }
+    }))
+    setClients(rows)
     setLoading(false)
   }
 
@@ -67,16 +78,19 @@ export default function AdminDashboard() {
                 </tr>
               </thead>
               <tbody>
+                {clients.length === 0 && (
+                  <tr><td colSpan={6} className="px-5 py-10 text-center text-sm text-muted font-body">Nenhum cliente cadastrado ainda.</td></tr>
+                )}
                 {clients.map(c => (
                   <tr key={c.id} className="border-b border-border/50 last:border-0 hover:bg-surface/30 transition-colors">
-                    <td className="px-5 py-4 text-sm text-white font-body font-medium">{c.name}</td>
-                    <td className="px-5 py-4 text-sm text-muted font-body">{c.segment || '—'}</td>
+                    <td className="px-5 py-4 text-sm text-ink font-body font-medium">{c.name}</td>
+                    <td className="px-5 py-4 text-sm text-muted font-body">{c.segment || c.vertical || '—'}</td>
                     <td className="px-5 py-4"><span className="px-2 py-1 bg-accent/10 text-accent text-xs rounded font-body">{c.plan || 'Basic'}</span></td>
-                    <td className="px-5 py-4 text-sm text-white font-body text-right">{c.numbers?.[0]?.count || 0}</td>
-                    <td className="px-5 py-4 text-sm text-white font-body text-right">{c.contacts?.[0]?.count || 0}</td>
+                    <td className="px-5 py-4 text-sm text-ink font-body text-right">{c.numbers?.[0]?.count || 0}</td>
+                    <td className="px-5 py-4 text-sm text-ink font-body text-right">{c.contacts?.[0]?.count || 0}</td>
                     <td className="px-5 py-4">
-                      <span className={`px-2 py-1 rounded text-xs font-body ${c.status === 'active' ? 'bg-green-400/10 text-green-400' : 'bg-muted/10 text-muted'}`}>
-                        {c.status === 'active' ? 'Ativo' : 'Inativo'}
+                      <span className={`px-2 py-1 rounded text-xs font-body ${c.status === 'active' ? 'bg-green-500/10 text-green-700' : c.status === 'trial' ? 'bg-amber-500/10 text-amber-700' : 'bg-muted/10 text-muted'}`}>
+                        {c.status === 'active' ? 'Ativo' : c.status === 'trial' ? 'Em teste' : 'Inativo'}
                       </span>
                     </td>
                   </tr>
