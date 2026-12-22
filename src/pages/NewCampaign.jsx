@@ -688,7 +688,7 @@ export default function NewCampaign() {
             <input type="url" value={imageUrlInput} onChange={e => { setImageUrlInput(e.target.value); if (e.target.value) { setImageFile(null); setImagePreview(null) } }}
               placeholder="Cola aqui o link de uma imagem (ex: copiado da página Criativos)"
               className="w-full bg-surface border border-border rounded-lg px-4 py-2.5 text-sm text-white font-body placeholder-muted/50 focus:outline-none focus:border-accent transition-colors" />
-            <p className="text-xs text-muted font-body mt-1.5">Já enviou uma imagem? Suba em <strong className="text-white">Criativos</strong>, copie o link e cole aqui — ou anexe um arquivo novo.</p>
+            <p className="text-xs text-muted font-body mt-1.5">Já enviou uma imagem? Suba em <a href="/creatives" target="_blank" rel="noreferrer" className="text-accent font-semibold hover:underline">Criativos</a> (abre em outra aba — seu disparo não se perde), copie o link e cole aqui — ou anexe um arquivo novo.</p>
           </div>
           <div>
             <label className="block text-xs text-muted font-body mb-1.5">Mensagem *</label>

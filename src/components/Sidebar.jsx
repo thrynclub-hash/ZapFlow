@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, Megaphone, BarChart2, Settings,
   LogOut, Shield, Building2, Tag, Smartphone, X, MessageCircle,
   Bot, Sparkles, Zap,
-  GitBranch, PanelLeftClose, PanelLeftOpen, CheckCircle2, XCircle, Cake, Code2, Blocks, Map
+  GitBranch, PanelLeftClose, PanelLeftOpen, CheckCircle2, XCircle, Cake, Code2, Blocks, Map, Image as ImageIcon
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { getTerminology } from '../lib/verticals'
@@ -33,6 +33,7 @@ function buildClientNavGroups(term) {
       items: [
         { to: '/conversations', icon: MessageCircle, label: 'Conversas' },
         { to: '/campaigns', icon: Megaphone, label: 'Campanhas' },
+        { to: '/creatives', icon: ImageIcon, label: 'Criativos' },
         { to: '/ai-agent', icon: Bot, label: 'Agente de IA', module: 'ia_agent', badge: 'Novo' },
       ],
     },
