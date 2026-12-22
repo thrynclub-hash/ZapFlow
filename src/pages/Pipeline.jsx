@@ -18,18 +18,18 @@ import Modal from '../components/Modal'
 // Negociação/Ganho/Perdido). Itens são descrição livre + qtd + preço —
 // sem catálogo/produto vinculado, porque o ERP saiu do produto na fase 1.
 const LIFECYCLE_STAGES = [
-  { key: 'Novo', label: 'Novo', tint: 'bg-blue-400/10 text-blue-300 border-blue-400/20' },
-  { key: 'Ativo', label: 'Ativo', tint: 'bg-green-400/10 text-green-400 border-green-400/20' },
-  { key: 'Dormindo', label: 'Dormindo', tint: 'bg-muted/10 text-muted border-border' },
-  { key: 'VIP', label: 'VIP', tint: 'bg-amber-400/10 text-amber-400 border-amber-400/20' },
+  { key: 'Novo', label: 'Novo', desc: 'chegou agora', tint: 'bg-blue-600/10 text-blue-700 border-blue-600/25' },
+  { key: 'Ativo', label: 'Ativo', desc: 'conversando ou já comprou', tint: 'bg-success/10 text-success border-success/25' },
+  { key: 'Dormindo', label: 'Dormindo', desc: 'sumiu há tempos — alvo de reativação', tint: 'bg-muted/10 text-muted border-border' },
+  { key: 'VIP', label: 'VIP', desc: 'especial — só você marca', tint: 'bg-amber-500/10 text-amber-700 border-amber-500/25' },
 ]
 
 const DEAL_STAGES = [
-  { key: 'Novo', label: 'Novo', tint: 'bg-blue-400/10 text-blue-300 border-blue-400/20' },
-  { key: 'Orçamento', label: 'Orçamento', tint: 'bg-violet/10 text-violet border-violet/20' },
-  { key: 'Negociação', label: 'Negociação', tint: 'bg-amber-400/10 text-amber-400 border-amber-400/20' },
-  { key: 'Ganho', label: 'Ganho', tint: 'bg-green-400/10 text-green-400 border-green-400/20' },
-  { key: 'Perdido', label: 'Perdido', tint: 'bg-red-400/10 text-red-400 border-red-400/20' },
+  { key: 'Novo', label: 'Novo', desc: 'primeiro contato', tint: 'bg-blue-600/10 text-blue-700 border-blue-600/25' },
+  { key: 'Orçamento', label: 'Orçamento', desc: 'proposta enviada', tint: 'bg-violet/10 text-violet border-violet/25' },
+  { key: 'Negociação', label: 'Negociação', desc: 'ajustando preço/condição', tint: 'bg-amber-500/10 text-amber-700 border-amber-500/25' },
+  { key: 'Ganho', label: 'Ganho', desc: 'fechou', tint: 'bg-success/10 text-success border-success/25' },
+  { key: 'Perdido', label: 'Perdido', desc: 'não fechou', tint: 'bg-red-500/10 text-red-600 border-red-500/25' },
 ]
 
 // Modelos de funil em 1 clique (padrão ZapGPT): trocam as colunas do board
@@ -78,7 +78,7 @@ export default function Pipeline() {
           <h1 className="font-display font-bold text-3xl text-white">Pipeline</h1>
           <p className="text-muted text-sm font-body mt-1">
             {view === 'relacionamento'
-              ? 'Arrasta o contato pra mudar de estágio.'
+              ? 'Arrasta o contato pra mudar de estágio. Novo = chegou agora · Ativo = conversando/comprou · Dormindo = sumiu (bom pra reativar) · VIP = especial, só você marca. Hoje a etapa organiza sua visão — campanhas segmentam por tag, não por etapa.'
               : 'Funil de vendas — arrasta o negócio entre as etapas.'}
           </p>
         </div>
@@ -156,11 +156,14 @@ function LifecycleBoard({ clientId }) {
               dragOverStage === stage.key ? 'border-accent bg-accent/5' : 'border-border bg-card'
             }`}
           >
-            <div className="flex items-center justify-between px-1 pb-3">
-              <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono uppercase tracking-wide border ${stage.tint}`}>
-                {stage.label}
-              </span>
-              <span className="text-muted text-xs font-mono">{items.length}</span>
+            <div className="px-1 pb-3">
+              <div className="flex items-center justify-between">
+                <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono uppercase tracking-wide border ${stage.tint}`}>
+                  {stage.label}
+                </span>
+                <span className="text-muted text-xs font-mono">{items.length}</span>
+              </div>
+              {stage.desc && <p className="text-[10px] font-body text-muted mt-1.5">{stage.desc}</p>}
             </div>
             <div className="space-y-2">
               {items.map((c) => (
@@ -336,11 +339,12 @@ function DealsBoard({ clientId }) {
                 dragOverStage === stage.key ? 'border-accent bg-accent/5' : 'border-border bg-card'
               }`}
             >
-              <div className="flex items-center justify-between px-1 pb-1">
-                <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono uppercase tracking-wide border ${stage.tint}`}>
-                  {stage.label}
-                </span>
-                <span className="flex items-center gap-1">
+              <div className="px-1 pb-1">
+                <div className="flex items-center justify-between">
+                  <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono uppercase tracking-wide border ${stage.tint}`}>
+                    {stage.label}
+                  </span>
+                  <span className="flex items-center gap-1">
                   <span className="text-muted text-xs font-mono">{items.length}</span>
                   {activePreset === 'custom' && stage.key !== '__sem_etapa' && (
                     <button
@@ -352,6 +356,8 @@ function DealsBoard({ clientId }) {
                     </button>
                   )}
                 </span>
+                </div>
+                {stage.desc && <p className="text-[10px] font-body text-muted mt-1">{stage.desc}</p>}
               </div>
               <p className="text-muted text-[11px] font-mono px-1 pb-2">{money(stageTotal)}</p>
               <div className="space-y-2">

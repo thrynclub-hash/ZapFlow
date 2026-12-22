@@ -4,6 +4,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGri
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import * as XLSX from 'xlsx'
+import Pagination from '../components/Pagination'
 
 // PostgREST/Supabase devolve no máximo 1000 linhas por select, mesmo sem
 // LIMIT explícito (mesmo teto documentado e já tratado em
@@ -33,6 +34,8 @@ export default function Reports() {
   const [totals, setTotals] = useState({ sent: 0, campaigns: 0, contacts: 0, rate: 0 })
   const [replyRows, setReplyRows] = useState([])
   const [loading, setLoading] = useState(true)
+  const [tablePage, setTablePage] = useState(1)
+  const ROWS_PER_PAGE = 10
 
   useEffect(() => {
     if (!profile?.client_id) return
@@ -173,12 +176,16 @@ export default function Reports() {
     )
   }
 
+  const campaignsTotalPages = Math.max(1, Math.ceil(campaigns.length / ROWS_PER_PAGE))
+  const safeTablePage = Math.min(tablePage, campaignsTotalPages)
+  const pagedCampaigns = campaigns.slice((safeTablePage - 1) * ROWS_PER_PAGE, safeTablePage * ROWS_PER_PAGE)
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-display font-bold text-3xl text-white">Relatórios</h1>
-          <p className="text-muted text-sm font-body mt-1">Visão geral dos seus disparos</p>
+          <p className="text-muted text-sm font-body mt-1">Histórico e exportação das campanhas. O painel do dia a dia (pendências, treino da IA) fica em Início.</p>
         </div>
         <button onClick={exportExcel} className="flex items-center gap-2 border border-border text-muted hover:text-white px-4 py-2 rounded-lg text-sm font-body transition-colors">
           <Download size={14} /> Exportar Excel
@@ -282,7 +289,7 @@ export default function Reports() {
                 </tr>
               </thead>
               <tbody>
-                {campaigns.map(c => {
+                {pagedCampaigns.map(c => {
                   const rate = c.total_count > 0 ? Math.round(((c.sent_count || 0) / c.total_count) * 100) : 0
                   return (
                     <tr key={c.id} className="border-b border-border/50 last:border-0 hover:bg-surface/30 transition-colors">
@@ -300,6 +307,11 @@ export default function Reports() {
               </tbody>
             </table>
             </div>
+            {campaignsTotalPages > 1 && (
+              <div className="px-5 py-3 border-t border-border flex justify-center">
+                <Pagination page={safeTablePage} totalPages={campaignsTotalPages} onChange={setTablePage} label="campanhas" />
+              </div>
+            )}
           </div>
         )}
       </div>

@@ -26,6 +26,7 @@ export default function Conversations() {
   const [selectedId, setSelectedId] = useState(null)
   const [search, setSearch] = useState('')
   const [numberRow, setNumberRow] = useState(null) // número WhatsApp real do cliente (p/ enviar de verdade)
+  const [connLive, setConnLive] = useState(null) // 'connected' | 'disconnected' | null (checando) — via zapi-status
   const [pixKey, setPixKey] = useState('')
   const [pixKeyType, setPixKeyType] = useState('')
   const [pixBeneficiary, setPixBeneficiary] = useState('')
@@ -105,12 +106,19 @@ export default function Conversations() {
       // 3. Número WhatsApp real do cliente (pra enviar de verdade)
       const { data: number } = await supabase
         .from('client_numbers')
-        .select('id, active')
+        .select('id, active, connection_status, last_status_check_at')
         .eq('client_id', clientId)
         .eq('active', true)
         .limit(1)
         .maybeSingle()
       setNumberRow(number || null)
+      // Status AO VIVO (o salvo no banco pode estar velho — ex: número
+      // desconectou e o selo antigo seguia dizendo "conectado").
+      if (number?.id) {
+        supabase.functions.invoke('zapi-status', { body: { number_id: number.id } })
+          .then(({ data: st }) => setConnLive(st?.connected ? 'connected' : 'disconnected'))
+          .catch(() => setConnLive('disconnected'))
+      }
 
       // 3.5. Chave Pix real configurada em Estúdio da IA (ai_agent_settings)
       const { data: aiSettings } = await supabase
@@ -264,13 +272,21 @@ export default function Conversations() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <h1 className="font-display font-bold text-2xl text-ink">Bandeja de Atendimento</h1>
-          {numberRow ? (
+          {!numberRow ? (
+            <span className="font-mono text-xs px-2.5 py-0.5 rounded-full bg-red-500/10 text-red-600 font-semibold">
+              Nenhum número ativo
+            </span>
+          ) : connLive === null ? (
+            <span className="font-mono text-xs px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-700 font-semibold flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" /> Verificando conexão…
+            </span>
+          ) : connLive === 'connected' ? (
             <span className="font-mono text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 font-semibold flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Conectado ao WhatsApp
             </span>
           ) : (
-            <span className="font-mono text-xs px-2.5 py-0.5 rounded-full bg-red-500/10 text-red-600 font-semibold">
-              Nenhum número ativo
+            <span className="font-mono text-xs px-2.5 py-0.5 rounded-full bg-red-500/10 text-red-600 font-semibold flex items-center gap-1" title="O número desconectou do WhatsApp: mensagens novas não chegam. Reconecte o número (painel do provedor) e teste em Configurações.">
+              <span className="w-1.5 h-1.5 rounded-full bg-red-500" /> WhatsApp desconectado — reconectar número
             </span>
           )}
         </div>

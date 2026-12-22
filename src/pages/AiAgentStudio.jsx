@@ -20,6 +20,52 @@ export default function AiAgentStudio() {
   const itemNoun = (profile?.client?.item_noun || 'Produto').toLowerCase()
   const clientId = profile?.client_id
 
+  // Textos do painel por segmento: clínica/saúde não é "loja" — rótulos,
+  // defaults e chips do simulador mudam pelo vertical/segmento cadastrado.
+  const verticalBlob = `${profile?.client?.vertical || ''} ${profile?.client?.segment || ''}`.toLowerCase()
+  const isClinic = /clinica|saúde|saude|odonto|dent|estetic|psico|medic/.test(verticalBlob)
+  const BUSINESS_TEXTS = isClinic ? {
+    role: 'Secretária virtual da clínica',
+    greeting: 'Olá! Seja bem-vindo(a) à nossa clínica. Como posso te ajudar hoje?',
+    entregaPolicy: 'Atendemos de segunda a sábado, das 9h às 19h. Agendamento e confirmação de horário por aqui; remarcação pela mesma conversa.',
+    trocaPolicy: 'Remarcação gratuita com antecedência pelo WhatsApp. Faltas sem aviso: confirme a política de faltas com a recepção.',
+    medidas: 'Procedimentos realizados, preparo antes da consulta e cuidados após cada um — descreva aqui o que o paciente precisa saber.',
+    regrasTitle: 'Regras da clínica (treinamento)',
+    entregaLabel: 'Atendimento, agendamento & retorno',
+    trocaLabel: 'Convênios, pagamentos e faltas',
+    medidasLabel: 'Procedimentos e orientações',
+    fotosAbil: 'Manda fotos do consultório e da equipe no WhatsApp',
+    intro: 'Olá! Sou a {nome}, secretária virtual da clínica. Como posso te ajudar hoje?',
+    chips: ['Tem horário essa semana?', 'Quanto custa a avaliação?', 'Aceita convênio?', 'Como funciona o retorno?', 'Quero pagar no Pix'],
+    faqs: [
+      { q: 'Vocês aceitam convênio?', a: 'Aceitamos os principais convênios. Me diga qual é o seu que confirmo a cobertura.' },
+      { q: 'Como faço pra agendar uma avaliação?', a: 'Me diga o procedimento e o período que prefere (manhã ou tarde) que já verifico os horários disponíveis.' },
+    ],
+  } : {
+    role: 'Consultora de Vendas',
+    greeting: 'Olá! Seja muito bem-vindo(a)! Como posso te ajudar hoje?',
+    entregaPolicy: 'Descreva aqui entrega, prazos, frete e condições da região atendida.',
+    trocaPolicy: 'Descreva aqui troca, devolução, prazo e condições.',
+    medidas: 'Descreva aqui medidas, tamanhos ou especificações do que você vende.',
+    regrasTitle: 'Regras do negócio (treinamento)',
+    entregaLabel: 'Entrega & atendimento',
+    trocaLabel: 'Trocas, pagamentos e devoluções',
+    medidasLabel: `Guia de ${itemNoun}s / especificações`,
+    fotosAbil: `Manda fotos de ${itemNoun}s no WhatsApp`,
+    intro: 'Olá! Sou a {nome}. Como posso te ajudar hoje? Posso mostrar novidades e tirar suas dúvidas!',
+    chips: [
+      `Tem ${itemNoun} disponível?`,
+      `Manda foto d${itemNoun.endsWith('a') ? 'a' : 'o'} ${itemNoun}`,
+      'Quanto custa?',
+      'Como funciona?',
+      'Quero pagar no Pix',
+    ],
+    faqs: [
+      { q: 'Quais são as formas de pagamento?', a: 'Aceitamos Pix e cartão. Me diga o que você procura que te passo os valores e condições.' },
+      { q: 'Vocês têm loja física?', a: 'Temos atendimento pelo WhatsApp. Me diga sua cidade que confirmo como te atendemos.' },
+    ],
+  }
+
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [savedSuccess, setSavedSuccess] = useState(false)
@@ -27,8 +73,8 @@ export default function AiAgentStudio() {
   // Configurações do Agente
   const [settings, setSettings] = useState({
     persona_name: 'Sofia',
-    persona_role: 'Consultora de Moda e Vendas',
-    greeting_message: 'Olá! Seja muito bem-vinda à nossa loja! Como posso te ajudar hoje?',
+    persona_role: BUSINESS_TEXTS.role,
+    greeting_message: BUSINESS_TEXTS.greeting,
     tone: 'consultiva', // consultiva | amigavel | direta | jovem
     allow_send_photos: true,
     allow_send_pix: true,
@@ -36,18 +82,15 @@ export default function AiAgentStudio() {
     pix_key: '',
     pix_key_type: 'cnpj',
     pix_beneficiary: '',
-    shipping_policy: 'Entregamos via motoboy para a região em até 2 horas por taxa fixa de R$ 15. Para outras cidades enviamos via Correios. Frete grátis em compras acima de R$ 250.',
-    exchange_policy: 'Trocas grátis em até 7 dias corridos com a etiqueta fixada na peça.',
-    size_guide: 'P veste 36/38, M veste 40, G veste 42/44. Nossos tecidos possuem elastano para ajuste perfeito.',
+    shipping_policy: BUSINESS_TEXTS.entregaPolicy,
+    exchange_policy: BUSINESS_TEXTS.trocaPolicy,
+    size_guide: BUSINESS_TEXTS.medidas,
     custom_instructions: '',
     active: true,
   })
 
   // FAQ / Dúvidas frequentes treinadas
-  const [faqs, setFaqs] = useState([
-    { q: 'Vocês têm loja física para provar as peças?', a: 'Sim! Ficamos na Rua das Flores, 120 - Centro. Nosso horário é de segunda a sábado das 9h às 19h.' },
-    { q: 'Quais são as formas de pagamento?', a: 'Aceitamos Pix com 5% de desconto imediato ou cartão de crédito em até 3x sem juros.' }
-  ])
+  const [faqs, setFaqs] = useState(BUSINESS_TEXTS.faqs)
   const [newFaqQ, setNewFaqQ] = useState('')
   const [newFaqA, setNewFaqA] = useState('')
 
@@ -72,7 +115,7 @@ export default function AiAgentStudio() {
   const [chatMessages, setChatMessages] = useState([
     {
       sender: 'ai',
-      text: 'Olá! Sou a Sofia, consultora da loja. Como posso te ajudar hoje? Posso te mostrar as novidades, consultar tamanhos ou mandar fotos das peças!',
+      text: BUSINESS_TEXTS.intro.replace('{nome}', settings.persona_name),
       time: 'Agora',
       photo: null,
       pix: null,
@@ -404,7 +447,7 @@ export default function AiAgentStudio() {
                   />
                   <div>
                     <p className="text-xs font-bold text-ink">Enviar Fotos</p>
-                    <p className="text-[10px] text-muted">Manda fotos das peças no WhatsApp</p>
+                    <p className="text-[10px] text-muted">{BUSINESS_TEXTS.fotosAbil}</p>
                   </div>
                 </label>
 
@@ -518,13 +561,13 @@ export default function AiAgentStudio() {
           <div id="agente-regras" className="bg-card border border-border rounded-2xl p-5 space-y-4 shadow-xs scroll-mt-24">
             <div className="flex items-center gap-2 border-b border-border pb-3">
               <ShieldCheck size={18} className="text-accent" />
-              <h3 className="font-display font-bold text-base text-ink">Regras da Loja (Treinamento do Bot)</h3>
+              <h3 className="font-display font-bold text-base text-ink">{BUSINESS_TEXTS.regrasTitle}</h3>
             </div>
 
             <div className="space-y-3">
               <div>
                 <label className="block text-xs font-body text-muted mb-1 flex items-center gap-1.5">
-                  <Clock size={13} /> Regras de Frete & Entrega
+                  <Clock size={13} /> {BUSINESS_TEXTS.entregaLabel}
                 </label>
                 <textarea
                   rows={2}
@@ -536,7 +579,7 @@ export default function AiAgentStudio() {
               </div>
 
               <div>
-                <label className="block text-xs font-body text-muted mb-1">Política de Trocas & Devoluções</label>
+                <label className="block text-xs font-body text-muted mb-1">{BUSINESS_TEXTS.trocaLabel}</label>
                 <textarea
                   rows={2}
                   value={settings.exchange_policy}
@@ -547,7 +590,7 @@ export default function AiAgentStudio() {
               </div>
 
               <div>
-                <label className="block text-xs font-body text-muted mb-1">Guia de Medidas & Caimento de Peças</label>
+                <label className="block text-xs font-body text-muted mb-1">{BUSINESS_TEXTS.medidasLabel}</label>
                 <textarea
                   rows={2}
                   value={settings.size_guide}
@@ -676,17 +719,11 @@ export default function AiAgentStudio() {
 
           {/* Atalhos de Teste Rápido */}
           <div className="py-2 flex items-center gap-1.5 overflow-x-auto scrollbar-hide text-[10px] font-mono border-b border-border/40">
-            {[
-              `Tem ${itemNoun} disponível?`,
-              `Manda foto d${itemNoun.endsWith('a') ? 'a' : 'o'} ${itemNoun}`,
-              'Quanto custa o frete?',
-              'Como funciona a troca?',
-              'Quero pagar no Pix',
-            ].map(prompt => (
+            {BUSINESS_TEXTS.chips.map(prompt => (
               <button
                 key={prompt}
                 onClick={() => handleSendSimulation(prompt)}
-                className="px-2.5 py-1 rounded-full bg-surface border border-border text-muted hover:text-ink hover:border-accent shrink-0 transition-colors"
+                className="px-2.5 py-1 rounded-full bg-card border border-ink/25 text-ink font-medium hover:border-accent hover:text-accent shrink-0 transition-colors shadow-xs"
               >
                 {prompt}
               </button>
@@ -703,7 +740,7 @@ export default function AiAgentStudio() {
                 }`}
               >
                 {msg.sender === 'ai' && (
-                  <div className="w-6 h-6 rounded-full bg-accent flex items-center justify-center text-white text-[10px] shrink-0 font-bold">
+                  <div className="w-6 h-6 rounded-full bg-accent flex items-center justify-center text-on-accent text-[10px] shrink-0 font-bold">
                     {settings.persona_name[0]}
                   </div>
                 )}
@@ -711,8 +748,8 @@ export default function AiAgentStudio() {
                 <div
                   className={`p-3 rounded-2xl space-y-2 leading-relaxed ${
                     msg.sender === 'user'
-                      ? 'bg-accent text-white rounded-tr-xs'
-                      : 'bg-surface border border-border text-ink rounded-tl-xs'
+                      ? 'bg-accent text-on-accent rounded-tr-xs'
+                      : 'bg-card border border-ink/15 text-ink shadow-xs rounded-tl-xs'
                   }`}
                 >
                   <p>{msg.text}</p>

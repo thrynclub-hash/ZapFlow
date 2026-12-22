@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import * as XLSX from 'xlsx'
 import Modal from '../components/Modal'
+import Pagination from '../components/Pagination'
 
 // Número de WhatsApp para pedir mais capacidade (order bump) — enquanto
 // não existe checkout automático, o cliente clica e já cai numa conversa
@@ -801,21 +802,11 @@ export default function Contacts() {
           </table>
           </div>
           {totalPages > 1 && (
-            <div className="flex items-center justify-between px-5 py-3 border-t border-border">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3 border-t border-border">
               <p className="text-xs text-muted font-body">
                 {pageStart + 1}–{Math.min(pageStart + PAGE_SIZE, filtered.length)} de {filtered.length.toLocaleString()} contato{filtered.length === 1 ? '' : 's'}
               </p>
-              <div className="flex items-center gap-3">
-                <button type="button" onClick={() => setCurrentPage(Math.max(1, safePage - 1))} disabled={safePage <= 1}
-                  className="flex items-center gap-1 text-xs font-body text-muted hover:text-white disabled:opacity-30 disabled:hover:text-muted transition-colors">
-                  <ChevronLeft size={14} /> Anterior
-                </button>
-                <span className="text-xs text-muted font-body">Página {safePage} de {totalPages}</span>
-                <button type="button" onClick={() => setCurrentPage(Math.min(totalPages, safePage + 1))} disabled={safePage >= totalPages}
-                  className="flex items-center gap-1 text-xs font-body text-muted hover:text-white disabled:opacity-30 disabled:hover:text-muted transition-colors">
-                  Próxima <ChevronRight size={14} />
-                </button>
-              </div>
+              <Pagination page={safePage} totalPages={totalPages} onChange={setCurrentPage} label="contatos" />
             </div>
           )}
         </div>

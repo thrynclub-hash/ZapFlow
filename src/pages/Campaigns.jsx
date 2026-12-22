@@ -4,6 +4,7 @@ import { Plus, Megaphone, CheckCircle, Clock, XCircle, Loader, Send, CalendarClo
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import Modal from '../components/Modal'
+import Pagination from '../components/Pagination'
 import { generateId } from '../lib/zapi'
 
 const statusConfig = {
@@ -96,6 +97,8 @@ function LeadsParados({ clientId }) {
   const [loadingLeads, setLoadingLeads] = useState(true)
   const [numberId, setNumberId] = useState('')
   const [sendingId, setSendingId] = useState(null)
+  const [open, setOpen] = useState(false)
+  const [visibleCount, setVisibleCount] = useState(5)
 
   useEffect(() => { if (clientId) load() }, [clientId])
 
@@ -143,6 +146,7 @@ function LeadsParados({ clientId }) {
       console.error('Leads parados:', e)
     } finally {
       setLoadingLeads(false)
+      setVisibleCount(5)
     }
   }
 
@@ -178,16 +182,22 @@ function LeadsParados({ clientId }) {
             Falaram com você há 3+ dias e ninguém respondeu desde então. Nada sai sem a sua aprovação — um a um.
           </p>
         </div>
-        <button onClick={load} className="text-xs font-body text-muted hover:text-ink flex items-center gap-1">
-          <RefreshCw size={12} /> Atualizar
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button onClick={(e) => { e.stopPropagation(); load() }} className="text-xs font-body text-muted hover:text-ink flex items-center gap-1">
+            <RefreshCw size={12} /> Atualizar
+          </button>
+          <button onClick={() => setOpen(v => !v)} className="btn-press inline-flex items-center gap-1 text-xs font-display font-bold bg-card border border-border text-ink px-3 py-1.5 rounded-lg hover:border-accent/40 transition-colors">
+            {open ? 'Recolher' : `Ver lista (${leads.length})`}
+          </button>
+        </div>
       </div>
 
-      {leads.length === 0 ? (
+      {!open ? null : leads.length === 0 ? (
         <p className="text-sm font-body text-muted">Ninguém parado agora. Suas conversas estão em dia.</p>
       ) : (
+        <>
         <div className="space-y-2">
-          {leads.map(lead => (
+          {leads.slice(0, visibleCount).map(lead => (
             <div key={lead.id} className="flex items-center gap-3 bg-card border border-border rounded-xl px-3.5 py-3 flex-wrap sm:flex-nowrap">
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-display font-semibold text-ink truncate">
@@ -206,6 +216,12 @@ function LeadsParados({ clientId }) {
             </div>
           ))}
         </div>
+        </>
+      )}
+      {open && leads.length > visibleCount && (
+        <button onClick={() => setVisibleCount(v => v + 5)} className="btn-press w-full text-center text-sm font-display font-semibold text-accent hover:underline py-1">
+          Mostrar mais 5 (restam {leads.length - visibleCount})
+        </button>
       )}
     </div>
   )
@@ -220,6 +236,7 @@ export default function Campaigns() {
   const [scheduleValue, setScheduleValue] = useState('')
   const [uploadingId, setUploadingId] = useState(null)
   const [modalCampaign, setModalCampaign] = useState(null) // { campaign, mode: 'view'|'edit' }
+  const [groupPages, setGroupPages] = useState({}) // paginação por grupo do Histórico (10/página)
   const fileRefs = useRef({})
 
   useEffect(() => { if (clientId) fetchCampaigns() }, [clientId])
@@ -509,8 +526,18 @@ export default function Campaigns() {
                 </div>
                 <p className="text-muted text-xs font-body mb-3">{g.hint}</p>
                 <div className="space-y-3">
-                  {items.map(c => renderCard(c))}
+                  {items.slice(((groupPages[g.key] || 1) - 1) * 10, ((groupPages[g.key] || 1) - 1) * 10 + 10).map(c => renderCard(c))}
                 </div>
+                {items.length > 10 && (
+                  <div className="flex justify-center mt-3">
+                    <Pagination
+                      page={Math.min(groupPages[g.key] || 1, Math.ceil(items.length / 10))}
+                      totalPages={Math.ceil(items.length / 10)}
+                      onChange={(p) => setGroupPages(prev => ({ ...prev, [g.key]: p }))}
+                      label="campanhas"
+                    />
+                  </div>
+                )}
               </div>
             )
           })}
